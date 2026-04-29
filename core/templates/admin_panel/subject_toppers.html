@@ -1,0 +1,73 @@
+{% extends "core/base.html" %}
+{% block title %}Subject Toppers{% endblock %}
+{% block page_title %}Subject-wise Toppers{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-0"><i class="bi bi-trophy-fill me-2 text-warning"></i>Subject Toppers</h2>
+    <p class="text-muted small mb-0">Top scorer for each subject</p>
+  </div>
+</div>
+
+<!-- Filter -->
+<div class="chart-card mb-3">
+  <form method="get" class="d-flex gap-3 align-items-end flex-wrap">
+    <div>
+      <label class="form-label fw-semibold small mb-1">Filter by Batch</label>
+      <select name="batch" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Batches</option>
+        {% for b in batches %}
+        <option value="{{ b.id }}" {% if batch_id == b.id|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if batch_id %}
+    <a href="{% url 'subject_toppers' %}" class="btn btn-sm btn-outline-secondary align-self-end">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="chart-card">
+  <div class="table-responsive">
+    <table class="table table-hover ep-table mb-0">
+      <thead>
+        <tr><th>Subject</th><th>Batch</th><th>Sem</th><th>🏆 Top Student</th><th>Marks</th><th>%</th><th>Grade</th></tr>
+      </thead>
+      <tbody>
+        {% for t in toppers %}
+        <tr>
+          <td>
+            <span class="fw-semibold">{{ t.subject.code }}</span>
+            <br><small class="text-muted">{{ t.subject.name }}</small>
+          </td>
+          <td><span class="badge bg-light text-dark border">{{ t.subject.batch.name }}</span></td>
+          <td><span class="badge bg-secondary">Sem {{ t.subject.semester }}</span></td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span style="font-size:1.2rem;">🥇</span>
+              <div>
+                <div class="fw-semibold">{{ t.student.username }}</div>
+                <small class="text-muted">{{ t.student.get_full_name|default:"" }}</small>
+              </div>
+            </div>
+          </td>
+          <td class="fw-bold">{{ t.marks }}<small class="text-muted fw-normal">/{{ t.max }}</small></td>
+          <td>
+            <div class="progress mb-1" style="height:5px;min-width:50px;">
+              <div class="progress-bar bg-success" style="width:{{ t.pct }}%;"></div>
+            </div>
+            <small class="fw-semibold">{{ t.pct }}%</small>
+          </td>
+          <td><span class="badge bg-success">{{ t.grade }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">
+          <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+          No results found. Upload results first.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

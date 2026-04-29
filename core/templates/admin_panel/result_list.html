@@ -1,0 +1,169 @@
+{% extends "core/base.html" %}
+{% block title %}All Results{% endblock %}
+{% block page_title %}All Results{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-0"><i class="bi bi-table me-2 text-success"></i>All Results</h2>
+    <p class="text-muted small mb-0">{{ total }} record{{ total|pluralize }} total</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'add_result' %}"    class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Single</a>
+    <a href="{% url 'upload_results' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-upload me-1"></i>Bulk Upload</a>
+    <a href="{% url 'export_csv' %}"    class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+    <a href="{% url 'export_xlsx' %}"   class="btn btn-outline-success btn-sm"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="chart-card mb-3">
+  <form method="get" class="row g-2 align-items-end" id="filterForm">
+    <div class="col-md-2">
+      <input name="q" class="form-control form-control-sm" placeholder="Search student…" value="{{ search }}">
+    </div>
+    <div class="col-md-2">
+      <select name="batch" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Batches</option>
+        {% for b in batches %}<option value="{{ b.id }}" {% if batch_id == b.id|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1">
+      <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">Sem</option>
+        {% for i in semesters %}<option value="{{ i }}" {% if semester == i|stringformat:'s' %}selected{% endif %}>{{ i }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="subject" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Subjects</option>
+        {% for s in subjects %}<option value="{{ s.id }}" {% if subject_id == s.id|stringformat:'s' %}selected{% endif %}>{{ s.code }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1">
+      <select name="grade" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">Grade</option>
+        {% for g in grades %}<option value="{{ g }}" {% if grade == g %}selected{% endif %}>{{ g }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto d-flex gap-1">
+      <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-search"></i></button>
+      <a href="{% url 'result_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+    </div>
+  </form>
+</div>
+
+<!-- Bulk delete form wrapping the table -->
+<form method="post" action="{% url 'bulk_delete_results' %}" id="bulkForm"
+      onsubmit="return confirm('Delete all selected results? This cannot be undone.');">
+  {% csrf_token %}
+
+  <div class="chart-card">
+    <!-- Bulk action bar (shows when rows selected) -->
+    <div class="d-flex justify-content-between align-items-center mb-2" id="bulkBar" style="display:none!important;">
+      <span class="small text-muted" id="selectedCount">0 selected</span>
+      <button type="submit" class="btn btn-danger btn-sm">
+        <i class="bi bi-trash me-1"></i>Delete Selected
+      </button>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover ep-table mb-0">
+        <thead>
+          <tr>
+            <th style="width:36px;"><input type="checkbox" id="selectAll" title="Select all"></th>
+            <th>#</th><th>Student</th><th>Subject</th><th>Batch</th>
+            <th>Sem</th><th>Marks</th><th>%</th><th>Grade</th>
+            <th>Exam Date</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in results %}
+          <tr>
+            <td><input type="checkbox" name="result_ids" value="{{ r.id }}" class="row-check"></td>
+            <td class="text-muted small">{{ r.id }}</td>
+            <td class="fw-medium">{{ r.student.username }}</td>
+            <td>{{ r.subject.code }}<br><small class="text-muted">{{ r.subject.name }}</small></td>
+            <td><span class="badge bg-light text-dark border small">{{ r.subject.batch.name }}</span></td>
+            <td>{{ r.subject.semester }}</td>
+            <td>{{ r.marks_obtained }}<small class="text-muted">/{{ r.max_marks }}</small></td>
+            <td>
+              <div class="progress mb-1" style="height:5px;min-width:45px;">
+                <div class="progress-bar bg-{{ r.grade_color }}" style="width:{{ r.percentage }}%;"></div>
+              </div>
+              <small>{{ r.percentage }}%</small>
+            </td>
+            <td><span class="badge bg-{{ r.grade_color }}">{{ r.grade }}</span></td>
+            <td class="text-muted small">{{ r.exam_date|date:"d M Y" }}</td>
+            <td>
+              <div class="d-flex gap-1">
+                <a href="{% url 'edit_result' r.id %}" class="btn btn-sm btn-outline-primary py-0" title="Edit">
+                  <i class="bi bi-pencil"></i>
+                </a>
+                <form method="post" action="{% url 'delete_result' r.id %}"
+                      onsubmit="return confirm('Delete this result?');">
+                  {% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger py-0" title="Delete">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="11" class="text-center text-muted py-4">No results match your filters.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if results.has_other_pages %}
+    <div class="d-flex justify-content-between align-items-center mt-3 px-1">
+      <small class="text-muted">Page {{ results.number }} of {{ results.paginator.num_pages }} ({{ total }} total)</small>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          {% if results.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ results.previous_page_number }}&q={{ search }}&batch={{ batch_id }}&semester={{ semester }}&subject={{ subject_id }}&grade={{ grade }}">‹ Prev</a>
+          </li>
+          {% endif %}
+          {% if results.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ results.next_page_number }}&q={{ search }}&batch={{ batch_id }}&semester={{ semester }}&subject={{ subject_id }}&grade={{ grade }}">Next ›</a>
+          </li>
+          {% endif %}
+        </ul>
+      </nav>
+    </div>
+    {% endif %}
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Select all / bulk bar
+const selectAll   = document.getElementById('selectAll');
+const bulkBar     = document.getElementById('bulkBar');
+const countLabel  = document.getElementById('selectedCount');
+
+function updateBulkBar() {
+  const checked = document.querySelectorAll('.row-check:checked').length;
+  if (checked > 0) {
+    bulkBar.style.display = 'flex';
+    countLabel.textContent = checked + ' row' + (checked === 1 ? '' : 's') + ' selected';
+  } else {
+    bulkBar.style.display = 'none!important';
+    bulkBar.style.setProperty('display','none','important');
+  }
+}
+
+selectAll.addEventListener('change', function() {
+  document.querySelectorAll('.row-check').forEach(cb => cb.checked = this.checked);
+  updateBulkBar();
+});
+document.querySelectorAll('.row-check').forEach(cb => {
+  cb.addEventListener('change', updateBulkBar);
+});
+</script>
+{% endblock %}

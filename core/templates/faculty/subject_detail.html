@@ -1,0 +1,142 @@
+{% extends "core/base.html" %}
+{% block title %}{{ subject.code }} – Results{% endblock %}
+{% block page_title %}{{ subject.code }} Student Results{% endblock %}
+{% block extra_head %}
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-0">
+      <i class="bi bi-journal-text me-2 text-success"></i>{{ subject.code }}
+    </h2>
+    <p class="text-muted small mb-0">
+      {{ subject.name }} &middot; Semester {{ subject.semester }} &middot; {{ subject.batch.name }}
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'faculty_export_csv' %}?subject={{ subject.id }}"
+       class="btn btn-outline-success btn-sm">
+      <i class="bi bi-download me-1"></i>Export CSV
+    </a>
+    <a href="{% url 'faculty_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-primary">{{ total }}</div>
+      <div class="label">Students</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-info">{{ avg }}</div>
+      <div class="label">Class Average</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-success">{{ pass_count }}</div>
+      <div class="label">Passed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-danger">{{ fail_count }}</div>
+      <div class="label">Failed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-success">{{ highest }}</div>
+      <div class="label">Highest</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-danger">{{ lowest }}</div>
+      <div class="label">Lowest</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts + Table -->
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold">Pass / Fail</h6>
+      <div id="chartPF" style="min-height:240px;"></div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold mb-3">Student Results — Ranked by Marks</h6>
+      <div class="table-responsive">
+        <table class="table table-hover ep-table mb-0">
+          <thead>
+            <tr>
+              <th>Rank</th><th>Student</th><th>Name</th>
+              <th>Marks</th><th>%</th><th>Grade</th><th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in results %}
+            <tr class="{% if r.grade == 'F' %}table-danger{% elif r.grade == 'O' %}table-success{% endif %}">
+              <td>
+                {% if forloop.counter == 1 %}
+                  <i class="bi bi-trophy-fill text-warning"></i>
+                {% elif forloop.counter == 2 %}
+                  <i class="bi bi-trophy text-secondary"></i>
+                {% elif forloop.counter == 3 %}
+                  <i class="bi bi-trophy text-danger" style="opacity:.6;"></i>
+                {% else %}
+                  <span class="text-muted">{{ forloop.counter }}</span>
+                {% endif %}
+              </td>
+              <td class="fw-medium">{{ r.student.username }}</td>
+              <td>{{ r.student.get_full_name|default:"—" }}</td>
+              <td>{{ r.marks_obtained }}<small class="text-muted">/{{ r.max_marks }}</small></td>
+              <td>
+                <div class="progress mb-1" style="height:5px;min-width:50px;">
+                  <div class="progress-bar bg-{{ r.grade_color }}" style="width:{{ r.percentage }}%;"></div>
+                </div>
+                <small>{{ r.percentage }}%</small>
+              </td>
+              <td><span class="badge bg-{{ r.grade_color }}">{{ r.grade }}</span></td>
+              <td class="text-muted small">{{ r.exam_date|date:"d M Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-4">No results yet for this subject.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+google.charts.load('current', {packages: ['corechart']});
+google.charts.setOnLoadCallback(() => {
+  fetch('/api/charts/pass-fail/?subject={{ subject.id }}')
+    .then(r => r.json())
+    .then(data => {
+      if (data.data.length > 1) {
+        new google.visualization.PieChart(document.getElementById('chartPF'))
+          .draw(google.visualization.arrayToDataTable(data.data), {
+            colors: ['#198754','#dc3545'], pieHole: 0.35,
+            legend: {position:'bottom'}, chartArea: {width:'90%', height:'78%'},
+          });
+      }
+    });
+});
+</script>
+{% endblock %}

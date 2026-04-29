@@ -1,0 +1,92 @@
+{% extends "core/base.html" %}
+{% block title %}Edit Result{% endblock %}
+{% block page_title %}Edit Result{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="chart-card">
+      <h5 class="fw-bold mb-1"><i class="bi bi-pencil-square me-2 text-success"></i>Edit Result</h5>
+      <p class="text-muted small mb-4">
+        Correcting marks for <strong>{{ result.student.username }}</strong>
+        in <strong>{{ result.subject.code }} – {{ result.subject.name }}</strong>
+      </p>
+
+      <!-- Current values summary -->
+      <div class="alert alert-light border mb-4">
+        <div class="row g-2 small">
+          <div class="col-6"><span class="text-muted">Current Marks:</span> <strong>{{ result.marks_obtained }}/{{ result.max_marks }}</strong></div>
+          <div class="col-6"><span class="text-muted">Current Grade:</span> <span class="badge bg-{{ result.grade_color }}">{{ result.grade }}</span></div>
+          <div class="col-6"><span class="text-muted">Percentage:</span> <strong>{{ result.percentage }}%</strong></div>
+          <div class="col-6"><span class="text-muted">Exam Date:</span> {{ result.exam_date }}</div>
+        </div>
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-5">
+            <label class="form-label fw-semibold">New Marks Obtained <span class="text-danger">*</span></label>
+            <input name="marks_obtained" type="number" step="0.01" min="0"
+                   class="form-control" value="{{ result.marks_obtained }}" required
+                   id="newMarks">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Max Marks</label>
+            <input name="max_marks" type="number" step="0.01" min="1"
+                   class="form-control" value="{{ result.max_marks }}"
+                   id="newMax">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label fw-semibold">Exam Date</label>
+            <input name="exam_date" type="date" class="form-control"
+                   value="{{ result.exam_date|date:'Y-m-d' }}">
+          </div>
+        </div>
+
+        <!-- Live grade preview -->
+        <div class="mt-3 p-3 bg-light rounded" id="preview">
+          <span class="fw-semibold small text-muted">New Grade Preview:</span>
+          <span class="badge ms-2 fs-6" id="pBadge">—</span>
+          <span class="ms-2 text-muted small" id="pPct"></span>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-success px-4">
+            <i class="bi bi-check-lg me-2"></i>Save Correction
+          </button>
+          <a href="{% url 'result_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function grade(pct) {
+  if (pct>=90) return ['O','success'];
+  if (pct>=80) return ['A+','success'];
+  if (pct>=70) return ['A','primary'];
+  if (pct>=60) return ['B+','info'];
+  if (pct>=50) return ['B','info'];
+  if (pct>=40) return ['C','warning'];
+  return ['F','danger'];
+}
+function update() {
+  const m = parseFloat(document.getElementById('newMarks').value);
+  const x = parseFloat(document.getElementById('newMax').value) || 100;
+  if (!isNaN(m) && m >= 0 && x > 0) {
+    const pct = (m/x)*100;
+    const [g,c] = grade(pct);
+    const b = document.getElementById('pBadge');
+    b.textContent = g;
+    b.className = `badge ms-2 fs-6 bg-${c}`;
+    document.getElementById('pPct').textContent = `(${pct.toFixed(1)}%)`;
+  }
+}
+document.getElementById('newMarks').addEventListener('input', update);
+document.getElementById('newMax').addEventListener('input', update);
+update();
+</script>
+{% endblock %}

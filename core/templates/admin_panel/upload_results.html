@@ -1,0 +1,111 @@
+{% extends "core/base.html" %}
+{% block title %}Upload Results{% endblock %}
+{% block page_title %}Upload Results{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+
+    <div class="chart-card mb-4">
+      <h5 class="fw-bold mb-1"><i class="bi bi-cloud-upload me-2 text-primary"></i>Upload Result Data</h5>
+      <p class="text-muted small mb-4">Accepted formats: <strong>.csv</strong> or <strong>.xlsx</strong> — Max 10 MB</p>
+
+      <form method="post" enctype="multipart/form-data" id="uploadForm">
+        {% csrf_token %}
+
+        <!-- Drag-drop zone -->
+        <div class="upload-zone mb-3" id="dropZone">
+          <i class="bi bi-cloud-upload text-primary" style="font-size:2.5rem;"></i>
+          <p class="fw-semibold mt-2 mb-1">Drag & drop your file here</p>
+          <p class="text-muted small mb-3">or click to browse</p>
+          <input type="file" name="result_file" id="fileInput" accept=".csv,.xlsx"
+                 required class="d-none">
+          <div class="upload-filename text-primary fw-semibold small mt-1"></div>
+        </div>
+
+        <div class="d-flex gap-2 align-items-center">
+          <button type="submit" class="btn btn-primary px-4" id="uploadBtn" disabled>
+            <i class="bi bi-upload me-2"></i>Validate & Preview
+          </button>
+          <a href="{% url 'download_sample_csv' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-filetype-csv me-1"></i>Template CSV
+          </a>
+          <a href="{% url 'download_sample_xlsx' %}" class="btn btn-outline-success">
+            <i class="bi bi-file-earmark-excel me-1"></i>Template Excel
+          </a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Step Guide -->
+    <div class="chart-card mb-4">
+      <h6 class="fw-bold mb-3"><i class="bi bi-list-ol me-2 text-success"></i>How Upload Works</h6>
+      <div class="row g-3 text-center">
+        <div class="col-md-4">
+          <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-2 fw-bold" style="width:42px;height:42px;">1</div>
+          <p class="small mb-0"><strong>Prepare</strong> your CSV/Excel with the required columns, or download the template</p>
+        </div>
+        <div class="col-md-4">
+          <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-2 fw-bold" style="width:42px;height:42px;">2</div>
+          <p class="small mb-0"><strong>Upload</strong> the file — the system validates every row before saving anything</p>
+        </div>
+        <div class="col-md-4">
+          <div class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center mb-2 fw-bold" style="width:42px;height:42px;">3</div>
+          <p class="small mb-0"><strong>Review</strong> the validation report and confirm to save all valid records</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Format Reference -->
+    <div class="chart-card">
+      <h6 class="fw-bold mb-3"><i class="bi bi-info-circle me-2 text-info"></i>Required Column Format</h6>
+      <div class="table-responsive mb-3">
+        <table class="table table-sm ep-table mb-0">
+          <thead><tr><th>username</th><th>subject_code</th><th>marks_obtained</th><th>max_marks</th><th>exam_date</th></tr></thead>
+          <tbody>
+            <tr><td>student01</td><td>CS301</td><td>78</td><td>100</td><td>2024-11-15</td></tr>
+            <tr><td>student02</td><td>CS301</td><td>45</td><td>100</td><td>2024-11-15</td></tr>
+            <tr class="table-light text-muted"><td colspan="5" class="small">...one row per student per subject per exam date</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="small text-muted mb-0 ps-3">
+        <li><strong>username</strong> — existing Student account (see <a href="{% url 'user_list' %}?role=student">Students list</a>)</li>
+        <li><strong>subject_code</strong> — existing Subject code (see <a href="{% url 'subject_list' %}">Subjects list</a>)</li>
+        <li><strong>marks_obtained</strong> — numeric, 0 ≤ marks ≤ max_marks</li>
+        <li><strong>max_marks</strong> — numeric, defaults to 100 if column is absent</li>
+        <li><strong>exam_date</strong> — YYYY-MM-DD, DD/MM/YYYY, or MM/DD/YYYY</li>
+        <li>Duplicate entries (same student + subject + date) are automatically detected and skipped</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const fileInput  = document.getElementById('fileInput');
+const uploadBtn  = document.getElementById('uploadBtn');
+const dropZone   = document.getElementById('dropZone');
+const fileLabel  = dropZone.querySelector('.upload-filename');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) {
+    fileInput.files = e.dataTransfer.files;
+    showFile(e.dataTransfer.files[0]);
+  }
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) showFile(fileInput.files[0]); });
+
+function showFile(file) {
+  fileLabel.textContent = '📎 ' + file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)';
+  uploadBtn.disabled = false;
+  dropZone.style.borderColor = '#0d6efd';
+}
+</script>
+{% endblock %}

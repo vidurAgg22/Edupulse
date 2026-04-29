@@ -1,0 +1,164 @@
+{% extends "core/base.html" %}
+{% block title %}Faculty Dashboard{% endblock %}
+{% block page_title %}Faculty Analytics{% endblock %}
+{% block extra_head %}
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-0"><i class="bi bi-bar-chart-line me-2 text-success"></i>My Subject Analytics</h2>
+    <p class="text-muted small mb-0">Results for subjects you teach — click any subject to see individual students</p>
+  </div>
+  <a href="{% url 'faculty_export_csv' %}" class="btn btn-outline-success btn-sm">
+    <i class="bi bi-download me-1"></i>Export All CSV
+  </a>
+</div>
+
+<!-- Filter -->
+<div class="chart-card mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label fw-semibold small mb-1">Subject</label>
+      <select name="subject" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All My Subjects</option>
+        {% for s in my_subjects %}
+        <option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:'s' %}selected{% endif %}>
+          {{ s.code }} – {{ s.name }} (Sem {{ s.semester }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold small mb-1">Semester</label>
+      <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Semesters</option>
+        {% for i in semesters %}
+        <option value="{{ i }}" {% if selected_semester == i|stringformat:'s' %}selected{% endif %}>Semester {{ i }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if selected_subject or selected_semester %}
+    <div class="col-auto">
+      <a href="{% url 'faculty_dashboard' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-primary bg-opacity-10 text-primary mx-auto mb-2"><i class="bi bi-database"></i></div>
+      <div class="value text-primary">{{ total_results }}</div>
+      <div class="label">Total Results</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-info bg-opacity-10 text-info mx-auto mb-2"><i class="bi bi-calculator"></i></div>
+      <div class="value text-info">{{ avg_marks }}</div>
+      <div class="label">Class Average</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-success bg-opacity-10 text-success mx-auto mb-2"><i class="bi bi-check-circle"></i></div>
+      <div class="value text-success">{{ pass_count }}</div>
+      <div class="label">Passed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-danger bg-opacity-10 text-danger mx-auto mb-2"><i class="bi bi-x-circle"></i></div>
+      <div class="value text-danger">{{ fail_count }}</div>
+      <div class="label">Failed — {{ pass_rate }}% pass rate</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-md-5">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-pie-chart me-2 text-primary"></i>Pass / Fail</h6>
+      <div id="chartPF" style="min-height:270px;"></div>
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-bar-chart-steps me-2 text-warning"></i>Grade Distribution</h6>
+      <div id="chartGrade" style="min-height:270px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Subject cards – clickable to drill into student results -->
+<div class="chart-card">
+  <h6 class="fw-bold mb-3"><i class="bi bi-journal-bookmark me-2 text-success"></i>My Subjects — Click to See Student Results</h6>
+  {% if my_subjects %}
+  <div class="row g-3">
+    {% for s in my_subjects %}
+    <div class="col-md-4">
+      <a href="{% url 'faculty_subject_detail' s.id %}" class="text-decoration-none">
+        <div class="stat-card p-3 border-start border-4 border-success">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="fw-bold text-dark">{{ s.code }}</div>
+              <div class="small text-muted">{{ s.name }}</div>
+            </div>
+            <span class="badge bg-secondary">Sem {{ s.semester }}</span>
+          </div>
+          <div class="mt-2 small text-muted">
+            <i class="bi bi-collection me-1"></i>{{ s.batch.name }}
+          </div>
+          <div class="mt-1 small text-primary">
+            <i class="bi bi-arrow-right-circle me-1"></i>View student results →
+          </div>
+        </div>
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="text-center text-muted py-4">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+    No subjects assigned to you yet. Contact the admin.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+google.charts.load('current', {packages: ['corechart']});
+google.charts.setOnLoadCallback(() => {
+  const params = new URLSearchParams(window.location.search);
+  Promise.all([
+    fetch('/api/charts/pass-fail/?' + params).then(r => r.json()),
+    fetch('/api/charts/grade-distribution/?' + params).then(r => r.json()),
+  ]).then(([pf, grade]) => {
+    if (pf.data.length > 1) {
+      new google.visualization.PieChart(document.getElementById('chartPF'))
+        .draw(google.visualization.arrayToDataTable(pf.data), {
+          colors: ['#198754','#dc3545'], pieHole: 0.35,
+          legend: {position:'bottom'}, chartArea: {width:'90%', height:'78%'},
+        });
+    } else {
+      document.getElementById('chartPF').innerHTML =
+        '<p class="text-center text-muted pt-5">No data for current filter.</p>';
+    }
+    if (grade.data.length > 1) {
+      const cols = ['#198754','#20c997','#0dcaf0','#0d6efd','#6610f2','#ffc107','#dc3545'];
+      new google.visualization.ColumnChart(document.getElementById('chartGrade'))
+        .draw(google.visualization.arrayToDataTable(grade.data), {
+          legend: {position:'none'}, colors: cols,
+          chartArea: {width:'80%', height:'75%'},
+        });
+    }
+  });
+});
+</script>
+{% endblock %}

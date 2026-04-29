@@ -1,0 +1,215 @@
+{% extends "core/base.html" %}
+{% block title %}HOD Dashboard{% endblock %}
+{% block page_title %}Institution-Wide Performance Overview{% endblock %}
+{% block extra_head %}
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2 text-warning"></i>Institution Overview</h2>
+    <p class="text-muted small mb-0">Click any subject below to drill into its student results</p>
+  </div>
+</div>
+
+<!-- Filter -->
+<div class="chart-card mb-4">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <h6 class="fw-bold mb-0"><i class="bi bi-funnel me-2 text-warning"></i>Filter</h6>
+    <a href="{% url 'hod_dashboard' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+  </div>
+  <form method="get" class="row g-2">
+    <div class="col-md-4">
+      <label class="form-label fw-semibold small mb-1">Batch</label>
+      <select name="batch" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Batches</option>
+        {% for b in batches %}
+        <option value="{{ b.id }}" {% if batch_id == b.id|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold small mb-1">Semester</label>
+      <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Semesters</option>
+        {% for i in semesters %}<option value="{{ i }}" {% if semester == i|stringformat:'s' %}selected{% endif %}>Semester {{ i }}</option>{% endfor %}
+      </select>
+    </div>
+  </form>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-primary bg-opacity-10 text-primary mx-auto mb-2"><i class="bi bi-database-fill"></i></div>
+      <div class="value text-primary">{{ total }}</div>
+      <div class="label">Total Results</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-info bg-opacity-10 text-info mx-auto mb-2"><i class="bi bi-calculator"></i></div>
+      <div class="value text-info">{{ avg_marks }}</div>
+      <div class="label">Institution Average</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-success bg-opacity-10 text-success mx-auto mb-2"><i class="bi bi-check-circle-fill"></i></div>
+      <div class="value text-success">{{ pass_count }}</div>
+      <div class="label">Passed ({{ pass_rate }}%)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-danger bg-opacity-10 text-danger mx-auto mb-2"><i class="bi bi-x-circle-fill"></i></div>
+      <div class="value text-danger">{{ fail_count }}</div>
+      <div class="label">Failed</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-pie-chart me-2 text-warning"></i>Pass / Fail</h6>
+      <div id="chartPF" style="min-height:260px;"></div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-graph-up me-2 text-success"></i>Semester-wise Average</h6>
+      <div id="chartTrend" style="min-height:260px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-bar-chart-horizontal me-2 text-info"></i>Subject-wise Average</h6>
+      <div id="chartSubject" style="min-height:260px;"></div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-bar-chart-steps me-2 text-primary"></i>Grade Distribution</h6>
+      <div id="chartGrade" style="min-height:260px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Batch Comparison -->
+<div class="chart-card mb-4">
+  <h6 class="fw-bold mb-3"><i class="bi bi-collection me-2 text-warning"></i>Batch-wise Performance</h6>
+  <div class="table-responsive">
+    <table class="table table-hover ep-table mb-0">
+      <thead><tr><th>Batch</th><th>Results</th><th>Average</th><th>Performance Bar</th></tr></thead>
+      <tbody>
+        {% for b in batch_stats %}
+        <tr>
+          <td class="fw-semibold">{{ b.subject__batch__name|default:"—" }}</td>
+          <td>{{ b.count }}</td>
+          <td class="fw-bold">{{ b.avg|floatformat:1 }}</td>
+          <td style="min-width:180px;">
+            <div class="progress" style="height:10px;">
+              <div class="progress-bar bg-{% if b.avg >= 70 %}success{% elif b.avg >= 50 %}primary{% else %}danger{% endif %}"
+                   style="width:{{ b.avg }}%;"></div>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-center text-muted py-3">No batch data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Clickable Subjects Table -->
+<div class="chart-card">
+  <h6 class="fw-bold mb-3">
+    <i class="bi bi-journal-bookmark me-2 text-info"></i>
+    Subjects — Click to See All Student Results
+    {% if batch_id %}<span class="badge bg-warning text-dark ms-2">Filtered by Batch</span>{% endif %}
+  </h6>
+  {% if subjects %}
+  <div class="table-responsive">
+    <table class="table table-hover ep-table mb-0">
+      <thead>
+        <tr><th>Code</th><th>Subject Name</th><th>Semester</th><th>Batch</th><th>Faculty</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for s in subjects %}
+        <tr>
+          <td class="fw-semibold">{{ s.code }}</td>
+          <td>{{ s.name }}</td>
+          <td><span class="badge bg-secondary">Sem {{ s.semester }}</span></td>
+          <td>{{ s.batch.name }}</td>
+          <td>{{ s.faculty.get_full_name|default:s.faculty.username|default:"—" }}</td>
+          <td>
+            <a href="{% url 'hod_subject_detail' s.id %}" class="btn btn-sm btn-outline-warning">
+              <i class="bi bi-arrow-right-circle me-1"></i>View Students
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted text-center py-3">No subjects found for the selected filter.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+google.charts.load('current', {packages: ['corechart']});
+google.charts.setOnLoadCallback(() => {
+  const params = new URLSearchParams(window.location.search);
+  Promise.all([
+    fetch('/api/charts/pass-fail/?' + params).then(r => r.json()),
+    fetch('/api/charts/semester-trend/?' + params).then(r => r.json()),
+    fetch('/api/charts/subject-comparison/?' + params).then(r => r.json()),
+    fetch('/api/charts/grade-distribution/?' + params).then(r => r.json()),
+  ]).then(([pf, sem, sub, grade]) => {
+    const empty = (el) => { el.innerHTML = '<p class="text-center text-muted pt-5">No data.</p>'; };
+
+    pf.data.length > 1
+      ? new google.visualization.PieChart(document.getElementById('chartPF'))
+          .draw(google.visualization.arrayToDataTable(pf.data),
+            {colors:['#198754','#dc3545'], pieHole:0.35,
+             legend:{position:'bottom'}, chartArea:{width:'90%',height:'78%'}})
+      : empty(document.getElementById('chartPF'));
+
+    sem.data.length > 1
+      ? new google.visualization.LineChart(document.getElementById('chartTrend'))
+          .draw(google.visualization.arrayToDataTable(sem.data),
+            {legend:{position:'none'}, colors:['#fd7e14'], curveType:'function',
+             pointSize:7, chartArea:{width:'85%',height:'75%'},
+             vAxis:{minValue:0, maxValue:100}})
+      : empty(document.getElementById('chartTrend'));
+
+    sub.data.length > 1
+      ? new google.visualization.BarChart(document.getElementById('chartSubject'))
+          .draw(google.visualization.arrayToDataTable(sub.data),
+            {legend:{position:'none'}, colors:['#0dcaf0'],
+             chartArea:{width:'65%',height:'82%'}})
+      : empty(document.getElementById('chartSubject'));
+
+    grade.data.length > 1
+      ? new google.visualization.ColumnChart(document.getElementById('chartGrade'))
+          .draw(google.visualization.arrayToDataTable(grade.data),
+            {legend:{position:'none'},
+             colors:['#198754','#20c997','#0dcaf0','#0d6efd','#6610f2','#ffc107','#dc3545'],
+             chartArea:{width:'80%',height:'75%'}})
+      : empty(document.getElementById('chartGrade'));
+  });
+});
+</script>
+{% endblock %}

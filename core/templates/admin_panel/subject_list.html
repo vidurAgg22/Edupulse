@@ -1,0 +1,47 @@
+{% extends "core/base.html" %}
+{% block title %}Subjects{% endblock %}
+{% block page_title %}Manage Subjects{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="fw-bold"><i class="bi bi-journal-bookmark me-2 text-info"></i>Subjects</h2>
+  <a href="{% url 'create_subject' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Subject</a>
+</div>
+<div class="chart-card mb-3">
+  <form method="get" class="d-flex gap-2 align-items-center flex-wrap">
+    <label class="fw-semibold small">Filter by Batch:</label>
+    <select name="batch" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+      <option value="">All Batches</option>
+      {% for b in batches %}<option value="{{ b.id }}" {% if batch_id == b.id|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+    </select>
+    {% if batch_id %}<a href="{% url 'subject_list' %}" class="btn btn-sm btn-outline-secondary">Clear</a>{% endif %}
+  </form>
+</div>
+<div class="chart-card">
+  <div class="table-responsive">
+    <table class="table table-hover ep-table mb-0">
+      <thead><tr><th>Code</th><th>Name</th><th>Semester</th><th>Batch</th><th>Faculty</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for s in subjects %}
+        <tr>
+          <td class="fw-medium">{{ s.code }}</td>
+          <td>{{ s.name }}</td>
+          <td><span class="badge bg-secondary">Sem {{ s.semester }}</span></td>
+          <td>{{ s.batch.name }}</td>
+          <td>{{ s.faculty.get_full_name|default:s.faculty.username|default:"—" }}</td>
+          <td class="d-flex gap-1">
+            <a href="{% url 'edit_subject' s.id %}" class="btn btn-sm btn-outline-info"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{% url 'delete_subject' s.id %}"
+                  onsubmit="return confirm('Delete {{ s.code }}? All its result records will also be deleted!');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-3">No subjects. <a href="{% url 'create_subject' %}">Add one →</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+{% block title %}Batches{% endblock %}
+{% block page_title %}Manage Batches{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="fw-bold"><i class="bi bi-collection me-2 text-warning"></i>Batches</h2>
+  <a href="{% url 'create_batch' %}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Batch</a>
+</div>
+<div class="chart-card">
+  <div class="table-responsive">
+    <table class="table table-hover ep-table mb-0">
+      <thead><tr><th>Name</th><th>Department</th><th>Years</th><th>Subjects</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for b in batches %}
+        <tr>
+          <td class="fw-medium">{{ b.name }}</td>
+          <td>{{ b.department }}</td>
+          <td>{{ b.start_year }} – {{ b.end_year }}</td>
+          <td><span class="badge bg-info text-dark">{{ b.subject_count }}</span></td>
+          <td class="d-flex gap-1">
+            <a href="{% url 'edit_batch' b.id %}" class="btn btn-sm btn-outline-warning"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{% url 'delete_batch' b.id %}"
+                  onsubmit="return confirm('Delete batch {{ b.name }}? This also removes all its subjects and results!');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-3">No batches yet. <a href="{% url 'create_batch' %}">Create one →</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

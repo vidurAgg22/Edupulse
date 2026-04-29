@@ -1,0 +1,435 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}EduPulse{% endblock %} | Academic Performance Intelligence</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/edupulse.css' %}">
+  <style>
+    :root {
+      --ep-primary: #0d6efd;
+      --ep-sidebar: #1a1d23;
+      --ep-sidebar-w: 240px;
+      --ep-accent: #0dcaf0;
+      --ep-topbar-h: 56px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; padding: 0; }
+    body { font-family: 'Inter', sans-serif; background: #f0f2f5; display: flex; min-height: 100vh; }
+
+    /* ── SIDEBAR ── */
+    #sidebar {
+      width: var(--ep-sidebar-w);
+      background: var(--ep-sidebar);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; left: 0;
+      height: 100vh;
+      z-index: 1000;
+      transition: transform 0.25s ease;
+      overflow: hidden;
+    }
+    #sidebar .sidebar-brand {
+      padding: 16px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+    }
+    #sidebar .sidebar-brand h5 { color: #fff; margin: 0; font-weight: 700; font-size: 1rem; white-space: nowrap; }
+    #sidebar .sidebar-brand small { color: var(--ep-accent); font-size: 0.7rem; }
+    #sidebar .sidebar-nav { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 0; }
+    #sidebar .sidebar-nav::-webkit-scrollbar { width: 4px; }
+    #sidebar .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 2px; }
+    #sidebar .sidebar-footer { flex-shrink: 0; border-top: 1px solid rgba(255,255,255,0.08); padding: 8px 0; }
+
+    .nav-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.3); padding: 10px 14px 4px; }
+    .nav-link { color: rgba(255,255,255,0.65) !important; padding: 8px 14px !important; border-radius: 6px !important; margin: 1px 8px !important; font-size: 0.85rem !important; display: flex !important; align-items: center !important; gap: 8px !important; transition: all 0.15s !important; white-space: nowrap; text-decoration: none !important; }
+    .nav-link:hover { color: #fff !important; background: rgba(255,255,255,0.1) !important; }
+    .nav-link.active { color: #fff !important; background: rgba(13,110,253,0.4) !important; box-shadow: inset 3px 0 0 var(--ep-accent); }
+    .nav-link.logout-link { color: #ff6b6b !important; }
+    .nav-link.logout-link:hover { color: #fff !important; background: rgba(220,53,69,0.3) !important; }
+
+    /* ── MAIN ── */
+    #main-content { margin-left: var(--ep-sidebar-w); flex: 1; display: flex; flex-direction: column; min-height: 100vh; max-width: calc(100vw - var(--ep-sidebar-w)); }
+
+    /* ── TOPBAR ── */
+    .topbar { height: var(--ep-topbar-h); background: #fff; border-bottom: 1px solid #e9ecef; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 900; box-shadow: 0 1px 4px rgba(0,0,0,0.05); flex-shrink: 0; }
+    .topbar .page-breadcrumb { font-size: 0.85rem; color: #6c757d; font-weight: 500; }
+    .topbar .user-info { display: flex; align-items: center; gap: 10px; }
+    .topbar .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--ep-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+
+    /* Notification bell */
+    .notif-bell { position: relative; cursor: pointer; }
+    .notif-badge { position: absolute; top: -4px; right: -4px; background: #dc3545; color: #fff; border-radius: 50%; width: 18px; height: 18px; font-size: 0.6rem; display: flex; align-items: center; justify-content: center; font-weight: 700; display: none; }
+    .notif-dropdown { position: absolute; right: 0; top: 42px; width: 320px; background: #fff; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.15); border: 1px solid #e9ecef; z-index: 1000; display: none; max-height: 400px; overflow-y: auto; }
+    .notif-dropdown.show { display: block; }
+    .notif-item { padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 0.85rem; }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item:hover { background: #f8f9fa; }
+
+    /* ── CONTENT ── */
+    .content-area { padding: 20px; flex: 1; }
+
+    /* ── CARDS ── */
+    .stat-card { background: #fff; border-radius: 12px; border: 1px solid #e9ecef; padding: 18px; transition: transform 0.15s, box-shadow 0.15s; }
+    .stat-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+    .stat-card .icon { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+    .stat-card .value { font-size: 1.7rem; font-weight: 700; line-height: 1.1; }
+    .stat-card .label { font-size: 0.78rem; color: #6c757d; margin-top: 3px; }
+    .chart-card { background: #fff; border-radius: 12px; border: 1px solid #e9ecef; padding: 18px; }
+    .chart-card h6 { font-weight: 700; font-size: 0.9rem; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; margin-bottom: 12px; }
+    .ep-table { font-size: 0.85rem; }
+    .ep-table thead th { background: var(--ep-primary); color: #fff; font-weight: 600; border: none; padding: 10px 12px; }
+    .ep-table tbody td { padding: 8px 12px; vertical-align: middle; }
+    .alert { border-radius: 8px; font-size: 0.9rem; }
+
+    /* ── WARNING BANNER ── */
+    .default-pw-warning { background: #fff3cd; border: 1px solid #ffc107; border-radius: 8px; padding: 10px 16px; font-size: 0.85rem; margin-bottom: 12px; }
+
+    /* ── MOBILE ── */
+    @media (max-width: 767px) {
+      #sidebar { transform: translateX(-100%); width: 260px; }
+      #sidebar.show { transform: translateX(0); }
+      #main-content { margin-left: 0 !important; max-width: 100vw !important; }
+      #overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 999; }
+      #overlay.show { display: block; }
+      .notif-dropdown { right: -60px; width: 280px; }
+    }
+    @media (min-width: 768px) {
+      #overlay { display: none !important; }
+      #sidebarToggle { display: none !important; }
+    }
+    @media print {
+      #sidebar, .topbar, .no-print { display: none !important; }
+      #main-content { margin-left: 0 !important; max-width: 100% !important; }
+      .content-area { padding: 0 !important; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% if user.is_authenticated %}
+<div id="overlay"></div>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════════════════ -->
+<nav id="sidebar">
+  <div class="sidebar-brand">
+    <a href="{% url 'landing' %}" class="text-decoration-none">
+      <h5><i class="bi bi-mortarboard-fill text-info me-2"></i>EduPulse</h5>
+      <small>Academic Intelligence Platform</small>
+    </a>
+  </div>
+
+  <div class="sidebar-nav">
+    {% with role=user.profile.role %}
+
+    {% if role == 'admin' %}
+      <div class="nav-label">Dashboard</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" href="{% url 'admin_dashboard' %}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'leaderboard' %}active{% endif %}" href="{% url 'leaderboard' %}"><i class="bi bi-trophy"></i> Leaderboard</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'subject_toppers' %}active{% endif %}" href="{% url 'subject_toppers' %}"><i class="bi bi-award"></i> Subject Toppers</a>
+
+      <div class="nav-label">Manage</div>
+      <a class="nav-link {% if 'user' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'user_list' %}"><i class="bi bi-people"></i> Users</a>
+      <a class="nav-link {% if 'batch' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'batch_list' %}"><i class="bi bi-collection"></i> Batches</a>
+      <a class="nav-link {% if 'subject' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'subject_list' %}"><i class="bi bi-journal-bookmark"></i> Subjects</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'result_list' %}active{% endif %}" href="{% url 'result_list' %}"><i class="bi bi-table"></i> All Results</a>
+
+      <div class="nav-label">Upload & Export</div>
+      <a class="nav-link {% if 'upload' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'upload_results' %}"><i class="bi bi-cloud-upload"></i> Upload Results</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'add_result' %}active{% endif %}" href="{% url 'add_result' %}"><i class="bi bi-plus-circle"></i> Add Single Result</a>
+      <a class="nav-link" href="{% url 'export_csv' %}"><i class="bi bi-filetype-csv"></i> Export CSV</a>
+      <a class="nav-link" href="{% url 'export_xlsx' %}"><i class="bi bi-file-earmark-excel"></i> Export Excel</a>
+      <a class="nav-link" href="{% url 'export_pdf' %}"><i class="bi bi-file-earmark-pdf"></i> Export PDF</a>
+
+      <div class="nav-label">System</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'audit_log' %}active{% endif %}" href="{% url 'audit_log' %}"><i class="bi bi-journal-text"></i> Audit Log</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'admin_settings' %}active{% endif %}" href="{% url 'admin_settings' %}"><i class="bi bi-gear"></i> Settings</a>
+
+    {% elif role == 'faculty' %}
+      <div class="nav-label">Faculty</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'faculty_dashboard' %}active{% endif %}" href="{% url 'faculty_dashboard' %}"><i class="bi bi-bar-chart-line"></i> My Analytics</a>
+      <a class="nav-link" href="{% url 'faculty_export_csv' %}"><i class="bi bi-filetype-csv"></i> Export My Results</a>
+
+    {% elif role == 'hod' %}
+      <div class="nav-label">Management</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'hod_dashboard' %}active{% endif %}" href="{% url 'hod_dashboard' %}"><i class="bi bi-graph-up-arrow"></i> Institution Overview</a>
+
+    {% elif role == 'student' %}
+      <div class="nav-label">Student Portal</div>
+      <a class="nav-link {% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}" href="{% url 'student_dashboard' %}"><i class="bi bi-person-lines-fill"></i> My Results</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'result_slip' %}active{% endif %}" href="{% url 'result_slip' %}"><i class="bi bi-printer"></i> Print Result Slip</a>
+    {% endif %}
+
+    <div class="nav-label">Account</div>
+    <a class="nav-link {% if request.resolver_match.url_name == 'my_profile' %}active{% endif %}" href="{% url 'my_profile' %}"><i class="bi bi-person-circle"></i> My Profile</a>
+
+    {% endwith %}
+  </div>
+
+  <!-- Logout pinned at bottom -->
+  <div class="sidebar-footer">
+    <a class="nav-link logout-link" href="{% url 'logout' %}">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </a>
+  </div>
+</nav>
+
+<!-- ══ MAIN CONTENT ══════════════════════════════════════════════════════ -->
+<div id="main-content">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="d-flex align-items-center gap-3">
+      <button id="sidebarToggle" class="btn btn-sm btn-light border">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+      <div class="page-breadcrumb d-none d-sm-block">{% block page_title %}{% endblock %}</div>
+    </div>
+
+    <div class="user-info">
+      <!-- Notification Bell -->
+      <div class="notif-bell position-relative me-1" id="notifBell">
+        <button class="btn btn-sm btn-light border" id="notifBtn" title="Notifications">
+          <i class="bi bi-bell fs-6"></i>
+          <span class="notif-badge" id="notifCount">0</span>
+        </button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+            <span class="fw-bold small">Notifications</span>
+            <button class="btn btn-link btn-sm p-0 text-muted small" id="markReadBtn">Mark all read</button>
+          </div>
+          <div id="notifList">
+            <div class="text-center text-muted py-4 small">Loading...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-none d-md-flex align-items-center gap-2">
+        <span class="badge bg-primary text-capitalize" style="font-size:0.75rem;">{{ user.profile.get_role_display }}</span>
+        <a href="{% url 'my_profile' %}" class="text-decoration-none text-dark fw-semibold" style="font-size:0.88rem;">
+          {{ user.get_full_name|default:user.username }}
+        </a>
+      </div>
+      <div class="avatar">{{ user.first_name|first|upper|default:user.username|first|upper }}</div>
+      <a href="{% url 'logout' %}" class="btn btn-sm btn-outline-danger d-none d-sm-flex align-items-center gap-1">
+        <i class="bi bi-box-arrow-right"></i>
+        <span class="d-none d-lg-inline">Logout</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Default password warning -->
+  {% if user.check_password and user.profile.role == 'admin' %}
+  <div class="px-3 pt-3 pb-0 no-print" id="defaultPwWarning" style="display:none;">
+    <div class="default-pw-warning d-flex align-items-center justify-content-between">
+      <span><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>
+        <strong>Security Warning:</strong> You are using the default password. 
+        <a href="{% url 'my_profile' %}" class="fw-semibold">Change it now →</a>
+      </span>
+      <button class="btn-close btn-sm" onclick="document.getElementById('defaultPwWarning').style.display='none'"></button>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Flash messages -->
+  <div class="content-area pb-0">
+    {% for msg in messages %}
+    <div class="alert alert-{% if msg.tags == 'error' %}danger{% else %}{{ msg.tags }}{% endif %} alert-dismissible fade show" role="alert">
+      <i class="bi bi-{% if msg.tags == 'success' %}check-circle{% elif msg.tags == 'error' %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+      {{ msg }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Page content -->
+  <div class="content-area">
+    {% block content %}{% endblock %}
+  </div>
+
+</div>
+
+{% else %}
+  {# unauthenticated pages (login, landing) render their own standalone HTML #}
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/edupulse.js' %}"></script>
+<script>
+// ── Sidebar toggle ──────────────────────────────────────────────────────────
+const sidebarToggle = document.getElementById('sidebarToggle');
+const sidebar       = document.getElementById('sidebar');
+const overlay       = document.getElementById('overlay');
+
+function openSidebar()  { sidebar.classList.add('show'); if (overlay) overlay.classList.add('show'); document.body.style.overflow = 'hidden'; }
+function closeSidebar() { sidebar.classList.remove('show'); if (overlay) overlay.classList.remove('show'); document.body.style.overflow = ''; }
+
+if (sidebarToggle) sidebarToggle.addEventListener('click', openSidebar);
+if (overlay)       overlay.addEventListener('click', closeSidebar);
+document.querySelectorAll('#sidebar .nav-link').forEach(link => {
+  link.addEventListener('click', () => { if (window.innerWidth < 768) closeSidebar(); });
+});
+
+// ── Notification Bell ───────────────────────────────────────────────────────
+{% if user.is_authenticated %}
+const notifBtn      = document.getElementById('notifBtn');
+const notifDropdown = document.getElementById('notifDropdown');
+const notifCount    = document.getElementById('notifCount');
+const notifList     = document.getElementById('notifList');
+const markReadBtn   = document.getElementById('markReadBtn');
+
+async function loadNotifications() {
+  try {
+    const res  = await fetch('/api/notifications/');
+    const data = await res.json();
+
+    if (data.count > 0) {
+      notifCount.textContent = data.count;
+      notifCount.style.display = 'flex';
+    } else {
+      notifCount.style.display = 'none';
+    }
+
+    if (data.notifications.length === 0) {
+      notifList.innerHTML = '<div class="text-center text-muted py-4 small"><i class="bi bi-bell-slash d-block fs-3 mb-2"></i>No new notifications</div>';
+    } else {
+      notifList.innerHTML = data.notifications.map(n => `
+        <a href="${n.link}" class="notif-item d-block text-decoration-none text-dark">
+          <div>${n.message}</div>
+          <small class="text-muted">${n.time}</small>
+        </a>
+      `).join('');
+    }
+  } catch(e) {
+    notifList.innerHTML = '<div class="text-center text-muted py-3 small">Could not load notifications</div>';
+  }
+}
+
+if (notifBtn) {
+  notifBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    notifDropdown.classList.toggle('show');
+    if (notifDropdown.classList.contains('show')) loadNotifications();
+  });
+}
+
+// Close when clicking outside
+document.addEventListener('click', (e) => {
+  if (notifDropdown && !notifDropdown.contains(e.target) && e.target !== notifBtn) {
+    notifDropdown.classList.remove('show');
+  }
+});
+
+if (markReadBtn) {
+  markReadBtn.addEventListener('click', async () => {
+    await fetch('/api/notifications/read/', {
+      method: 'POST',
+      headers: {'X-CSRFToken': getCookie('csrftoken')}
+    });
+    notifCount.style.display = 'none';
+    notifList.innerHTML = '<div class="text-center text-muted py-4 small"><i class="bi bi-check-all d-block fs-3 mb-2"></i>All caught up!</div>';
+  });
+}
+
+// Load notification count on page load (not dropdown)
+loadNotifications();
+
+function getCookie(name) {
+  const val = `; ${document.cookie}`;
+  const parts = val.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop().split(';').shift();
+}
+
+// ── Auto-logout on inactivity ───────────────────────────────────────────────
+(function () {
+  const INACTIVE_MS  = 30 * 60 * 1000;  // 30 min inactivity → logout
+  const WARNING_MS   = 60 * 1000;        // show warning 60 s before logout
+  const LOGOUT_URL   = '{% url "logout" %}';
+
+  let warnTimer, logoutTimer;
+  let warningShown = false;
+
+  // Build warning toast (hidden initially)
+  const toast = document.createElement('div');
+  toast.id = 'sessionToast';
+  toast.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9999;min-width:320px;display:none;';
+  toast.innerHTML = `
+    <div class="toast show align-items-center text-bg-warning border-0 shadow-lg" role="alert">
+      <div class="d-flex">
+        <div class="toast-body fw-semibold">
+          <i class="bi bi-clock-history me-2"></i>
+          <span id="sessionCountdown">60</span>s of inactivity — you'll be logged out automatically.
+          <button class="btn btn-sm btn-dark ms-3" id="stayLoggedIn">Stay logged in</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(toast);
+
+  function resetTimers() {
+    clearTimeout(warnTimer);
+    clearTimeout(logoutTimer);
+    if (warningShown) { toast.style.display = 'none'; warningShown = false; }
+    warnTimer = setTimeout(showWarning, INACTIVE_MS - WARNING_MS);
+  }
+
+  let countdownInterval;
+  function showWarning() {
+    warningShown = true;
+    let secs = Math.round(WARNING_MS / 1000);
+    document.getElementById('sessionCountdown').textContent = secs;
+    toast.style.display = 'block';
+    countdownInterval = setInterval(() => {
+      secs--;
+      const el = document.getElementById('sessionCountdown');
+      if (el) el.textContent = secs;
+      if (secs <= 0) clearInterval(countdownInterval);
+    }, 1000);
+    logoutTimer = setTimeout(() => { window.location.href = LOGOUT_URL; }, WARNING_MS);
+  }
+
+  document.getElementById('stayLoggedIn').addEventListener('click', () => {
+    clearInterval(countdownInterval);
+    resetTimers();
+    // Ping the server to keep the Django session alive
+    fetch(window.location.href, { method: 'HEAD', credentials: 'same-origin' }).catch(() => {});
+  });
+
+  // Reset on any user activity
+  ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'].forEach(evt =>
+    document.addEventListener(evt, resetTimers, { passive: true })
+  );
+
+  resetTimers(); // start
+})();
+
+// ── Default password warning ────────────────────────────────────────────────
+{% if user.profile.role == 'admin' %}
+// Check if still using default password (admin123)
+fetch('/api/check-default-pw/')
+  .then(r => r.json())
+  .then(d => {
+    if (d.is_default) {
+      const el = document.getElementById('defaultPwWarning');
+      if (el) el.style.display = 'block';
+    }
+  }).catch(() => {});
+{% endif %}
+
+{% endif %}
+
+// ── Auto-dismiss alerts ─────────────────────────────────────────────────────
+document.querySelectorAll('.alert.fade.show').forEach(el => {
+  setTimeout(() => {
+    try { bootstrap.Alert.getOrCreateInstance(el).close(); } catch(e) {}
+  }, 5000);
+});
+</script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

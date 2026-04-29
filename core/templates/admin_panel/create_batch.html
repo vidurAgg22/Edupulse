@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}
+{% block title %}Add Batch{% endblock %}
+{% block page_title %}Add Batch{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="chart-card">
+      <h5 class="fw-bold mb-4"><i class="bi bi-collection me-2 text-warning"></i>Create Batch</h5>
+      <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Batch Name <span class="text-danger">*</span></label>
+          <input name="name" class="form-control" placeholder="e.g. CSE 2022-2026" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Department <span class="text-danger">*</span></label>
+          <input name="department" class="form-control" placeholder="e.g. Computer Science Engineering" required>
+        </div>
+        <div class="row g-3">
+          <div class="col-6">
+            <label class="form-label fw-semibold">Start Year</label>
+            <input name="start_year" type="number" class="form-control" placeholder="2022" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label fw-semibold">End Year</label>
+            <input name="end_year" type="number" class="form-control" placeholder="2026" required>
+          </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Create Batch</button>
+          <a href="{% url 'batch_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

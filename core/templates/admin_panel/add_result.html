@@ -1,0 +1,100 @@
+{% extends "core/base.html" %}
+{% block title %}Add Result{% endblock %}
+{% block page_title %}Add Single Result{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="chart-card">
+      <h5 class="fw-bold mb-1"><i class="bi bi-plus-circle me-2 text-primary"></i>Add Single Result</h5>
+      <p class="text-muted small mb-4">Manually enter one result record. For bulk entry, use <a href="{% url 'upload_results' %}">CSV Upload →</a></p>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Student <span class="text-danger">*</span></label>
+            <select name="student" class="form-select" required>
+              <option value="">-- Select Student --</option>
+              {% for s in students %}
+              <option value="{{ s.id }}">{{ s.username }}{% if s.get_full_name %} – {{ s.get_full_name }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Subject <span class="text-danger">*</span></label>
+            <select name="subject" class="form-select" required>
+              <option value="">-- Select Subject --</option>
+              {% for sub in subjects %}
+              <option value="{{ sub.id }}">[Sem {{ sub.semester }}] {{ sub.code }} – {{ sub.name }} ({{ sub.batch.name }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Marks Obtained <span class="text-danger">*</span></label>
+            <input name="marks_obtained" type="number" step="0.01" min="0" class="form-control" placeholder="e.g. 78" required>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Max Marks</label>
+            <input name="max_marks" type="number" step="0.01" min="1" class="form-control" value="100">
+            <div class="form-text">Default: 100</div>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Exam Date <span class="text-danger">*</span></label>
+            <input name="exam_date" type="date" class="form-control" required>
+          </div>
+        </div>
+
+        <!-- Live grade preview -->
+        <div class="mt-3 p-3 bg-light rounded d-none" id="gradePreview">
+          <span class="fw-semibold">Grade Preview:</span>
+          <span class="badge ms-2 fs-6" id="previewBadge">—</span>
+          <span class="ms-2 text-muted small" id="previewPct"></span>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-check-lg me-2"></i>Save Result
+          </button>
+          <a href="{% url 'result_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Live grade preview as user types marks
+function computeGrade(pct) {
+  if (pct >= 90) return ['O', 'success'];
+  if (pct >= 80) return ['A+', 'success'];
+  if (pct >= 70) return ['A', 'primary'];
+  if (pct >= 60) return ['B+', 'info'];
+  if (pct >= 50) return ['B', 'info'];
+  if (pct >= 40) return ['C', 'warning'];
+  return ['F', 'danger'];
+}
+
+function updatePreview() {
+  const marks = parseFloat(document.querySelector('[name=marks_obtained]').value);
+  const max   = parseFloat(document.querySelector('[name=max_marks]').value) || 100;
+  const preview = document.getElementById('gradePreview');
+
+  if (!isNaN(marks) && marks >= 0 && max > 0) {
+    const pct = (marks / max) * 100;
+    const [grade, color] = computeGrade(pct);
+    preview.classList.remove('d-none');
+    const badge = document.getElementById('previewBadge');
+    badge.textContent = grade;
+    badge.className = `badge ms-2 fs-6 bg-${color}`;
+    document.getElementById('previewPct').textContent = `(${pct.toFixed(1)}%)`;
+  } else {
+    preview.classList.add('d-none');
+  }
+}
+
+document.querySelector('[name=marks_obtained]').addEventListener('input', updatePreview);
+document.querySelector('[name=max_marks]').addEventListener('input', updatePreview);
+</script>
+{% endblock %}

@@ -1,0 +1,89 @@
+{% extends "core/base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+
+    <!-- Profile Info Card -->
+    <div class="chart-card mb-4">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center text-white fw-bold"
+             style="width:64px;height:64px;font-size:1.6rem;">
+          {{ request.user.first_name|first|upper|default:request.user.username|first|upper }}
+        </div>
+        <div>
+          <h5 class="fw-bold mb-0">{{ request.user.get_full_name|default:request.user.username }}</h5>
+          <span class="badge bg-primary">{{ profile.get_role_display }}</span>
+          {% if profile.department %}<span class="text-muted small ms-2">{{ profile.department }}</span>{% endif %}
+        </div>
+      </div>
+
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">First Name</label>
+            <input name="first_name" class="form-control" value="{{ request.user.first_name }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Last Name</label>
+            <input name="last_name" class="form-control" value="{{ request.user.last_name }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Email Address</label>
+            <input name="email" type="email" class="form-control" value="{{ request.user.email }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Phone</label>
+            <input name="phone" class="form-control" value="{{ profile.phone|default:'' }}" placeholder="Optional">
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Department</label>
+            <input name="department" class="form-control" value="{{ profile.department|default:'' }}">
+          </div>
+        </div>
+
+        <hr class="my-4">
+        <h6 class="fw-bold text-muted mb-3"><i class="bi bi-lock me-2"></i>Change Password <span class="fw-normal small">(leave blank to keep current)</span></h6>
+        <div class="row g-3">
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Current Password</label>
+            <input name="old_password" type="password" class="form-control" placeholder="Current password">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">New Password</label>
+            <input name="new_password" type="password" class="form-control" placeholder="Min 8 characters">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">Confirm New Password</label>
+            <input name="new_password2" type="password" class="form-control" placeholder="Repeat new password">
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-check-lg me-2"></i>Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Account Info (read-only) -->
+    <div class="chart-card">
+      <h6 class="fw-bold mb-3"><i class="bi bi-info-circle me-2 text-secondary"></i>Account Information</h6>
+      <div class="row g-2 small">
+        <div class="col-md-4 text-muted fw-semibold">Username</div>
+        <div class="col-md-8"><code>{{ request.user.username }}</code></div>
+        <div class="col-md-4 text-muted fw-semibold">Role</div>
+        <div class="col-md-8">{{ profile.get_role_display }}</div>
+        <div class="col-md-4 text-muted fw-semibold">Member Since</div>
+        <div class="col-md-8">{{ request.user.date_joined|date:"d F Y" }}</div>
+        <div class="col-md-4 text-muted fw-semibold">Last Login</div>
+        <div class="col-md-8">{{ request.user.last_login|date:"d F Y H:i"|default:"—" }}</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

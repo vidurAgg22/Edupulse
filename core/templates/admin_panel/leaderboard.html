@@ -1,0 +1,118 @@
+{% extends "core/base.html" %}
+{% block title %}Leaderboard{% endblock %}
+{% block page_title %}Top Students Leaderboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-0">
+      <i class="bi bi-trophy-fill me-2 text-warning"></i>Top Students Leaderboard
+    </h2>
+    <p class="text-muted small mb-0">Ranked by average marks across all subjects</p>
+  </div>
+  <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Dashboard
+  </a>
+</div>
+
+<!-- Filters -->
+<div class="chart-card mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label fw-semibold small mb-1">Filter by Batch</label>
+      <select name="batch" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Batches</option>
+        {% for b in batches %}
+        <option value="{{ b.id }}" {% if batch_id == b.id|stringformat:'s' %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label fw-semibold small mb-1">Filter by Semester</label>
+      <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Semesters</option>
+        {% for i in semesters %}
+        <option value="{{ i }}" {% if semester == i|stringformat:'s' %}selected{% endif %}>Semester {{ i }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% if batch_id or semester %}
+    <div class="col-md-2">
+      <a href="{% url 'leaderboard' %}" class="btn btn-sm btn-outline-secondary">Clear</a>
+    </div>
+    {% endif %}
+  </form>
+</div>
+
+<!-- Leaderboard table -->
+<div class="chart-card">
+  <div class="table-responsive">
+    <table class="table table-hover ep-table mb-0">
+      <thead>
+        <tr>
+          <th style="width:60px;">Rank</th>
+          <th>Student</th>
+          <th>Full Name</th>
+          <th>Avg Marks</th>
+          <th>Subjects</th>
+          <th>Passed</th>
+          <th>Pass Rate</th>
+          <th>Performance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in leaderboard %}
+        <tr class="{% if forloop.counter == 1 %}table-warning{% elif forloop.counter <= 3 %}table-light{% endif %}">
+          <td class="text-center fw-bold">
+            {% if forloop.counter == 1 %}
+              <span style="font-size:1.4rem;">🥇</span>
+            {% elif forloop.counter == 2 %}
+              <span style="font-size:1.4rem;">🥈</span>
+            {% elif forloop.counter == 3 %}
+              <span style="font-size:1.4rem;">🥉</span>
+            {% else %}
+              <span class="text-muted">{{ forloop.counter }}</span>
+            {% endif %}
+          </td>
+          <td class="fw-semibold font-monospace">{{ entry.student__username }}</td>
+          <td>
+            {% if entry.student__first_name %}
+              {{ entry.student__first_name }} {{ entry.student__last_name }}
+            {% else %}
+              <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="fw-bold {% if entry.avg_marks >= 70 %}text-success{% elif entry.avg_marks >= 50 %}text-primary{% else %}text-danger{% endif %}">
+            {{ entry.avg_marks|floatformat:1 }}
+          </td>
+          <td>{{ entry.total_subjects }}</td>
+          <td>{{ entry.pass_count }}</td>
+          <td>
+            {% if entry.total_subjects > 0 %}
+              {% widthratio entry.pass_count entry.total_subjects 100 %}%
+            {% else %}—{% endif %}
+          </td>
+          <td style="min-width:120px;">
+            <div class="progress" style="height:8px;">
+              <div class="progress-bar
+                {% if entry.avg_marks >= 70 %}bg-success
+                {% elif entry.avg_marks >= 50 %}bg-primary
+                {% else %}bg-danger{% endif %}"
+                style="width:{{ entry.avg_marks }}%;">
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8" class="text-center text-muted py-5">
+            <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+            No results found for the selected filters.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "core/base.html" %}
+{% block title %}Upload Preview{% endblock %}
+{% block page_title %}Upload Preview & Confirmation{% endblock %}
+{% block content %}
+
+<!-- Summary cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card text-center">
+      <div class="icon bg-success bg-opacity-10 text-success mx-auto mb-2"><i class="bi bi-check-circle-fill"></i></div>
+      <div class="value text-success">{{ valid_count }}</div>
+      <div class="label">Valid Records Ready to Save</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card text-center">
+      <div class="icon bg-danger bg-opacity-10 text-danger mx-auto mb-2"><i class="bi bi-x-circle-fill"></i></div>
+      <div class="value text-danger">{{ error_count }}</div>
+      <div class="label">Rows with Errors (will be skipped)</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card text-center">
+      <div class="icon bg-info bg-opacity-10 text-info mx-auto mb-2"><i class="bi bi-info-circle-fill"></i></div>
+      <div class="value text-info">{{ valid_count|add:error_count }}</div>
+      <div class="label">Total Rows Processed</div>
+    </div>
+  </div>
+</div>
+
+<!-- Validation errors -->
+{% if errors %}
+<div class="chart-card mb-4" style="border-left:4px solid #dc3545;">
+  <h6 class="fw-bold text-danger mb-3">
+    <i class="bi bi-exclamation-triangle me-2"></i>{{ error_count }} Row{{ error_count|pluralize }} Failed Validation
+  </h6>
+  <div style="max-height:220px;overflow-y:auto;">
+    {% for e in errors %}
+    <div class="d-flex align-items-start gap-2 mb-2 small">
+      <i class="bi bi-x-circle text-danger mt-1 flex-shrink-0"></i>
+      <span>{{ e }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Preview table -->
+{% if preview %}
+<div class="chart-card mb-4">
+  <h6 class="fw-bold mb-3">
+    <i class="bi bi-table me-2 text-success"></i>
+    Preview — First {{ preview|length }} Valid Record{{ preview|length|pluralize }}
+    {% if valid_count > preview|length %}<span class="text-muted small fw-normal">(and {{ valid_count|add:"-20" }} more...)</span>{% endif %}
+  </h6>
+  <div class="table-responsive">
+    <table class="table table-sm ep-table mb-0">
+      <thead>
+        <tr><th>Student</th><th>Subject</th><th>Marks</th><th>Max</th><th>%</th><th>Grade (computed)</th><th>Exam Date</th></tr>
+      </thead>
+      <tbody>
+        {% for r in preview %}
+        <tr>
+          <td class="fw-medium">{{ r.student.username }}</td>
+          <td>{{ r.subject.code }} <small class="text-muted">{{ r.subject.name }}</small></td>
+          <td>{{ r.marks_obtained }}</td>
+          <td>{{ r.max_marks }}</td>
+          <td>{{ r.percentage }}%</td>
+          <td>
+            <span class="badge bg-{{ r.grade_color }}">{{ r.compute_grade }}</span>
+          </td>
+          <td>{{ r.exam_date }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Action buttons -->
+{% if valid_count > 0 %}
+<div class="chart-card">
+  <p class="mb-3">
+    <i class="bi bi-info-circle text-primary me-2"></i>
+    <strong>{{ valid_count }} record{{ valid_count|pluralize }}</strong> will be saved.
+    {% if error_count > 0 %}
+    <span class="text-danger">{{ error_count }} invalid row{{ error_count|pluralize }} will be skipped.</span>
+    {% endif %}
+    Grades are computed automatically — no manual entry needed.
+  </p>
+  <form method="post" action="{% url 'upload_results' %}">
+    {% csrf_token %}
+    <input type="hidden" name="confirm" value="1">
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-success px-4">
+        <i class="bi bi-cloud-check me-2"></i>Confirm & Save {{ valid_count }} Record{{ valid_count|pluralize }}
+      </button>
+      <a href="{% url 'upload_results' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Upload Different File
+      </a>
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="alert alert-warning">
+  <i class="bi bi-exclamation-triangle me-2"></i>
+  <strong>No valid records to save.</strong> Fix the errors listed above and upload again.
+</div>
+<a href="{% url 'upload_results' %}" class="btn btn-outline-primary">
+  <i class="bi bi-arrow-left me-1"></i>Try Again
+</a>
+{% endif %}
+{% endblock %}

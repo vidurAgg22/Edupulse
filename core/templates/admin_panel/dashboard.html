@@ -1,0 +1,368 @@
+{% extends "core/base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block extra_head %}
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-0"><i class="bi bi-speedometer2 me-2 text-primary"></i>Admin Dashboard</h2>
+    <p class="text-muted small mb-0">System-wide performance overview — filters update all charts instantly</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'upload_results' %}" class="btn btn-primary btn-sm"><i class="bi bi-cloud-upload me-1"></i>Upload Results</a>
+    <a href="{% url 'export_pdf' %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-pdf me-1"></i>PDF Report</a>
+    <a href="{% url 'export_csv' %}" class="btn btn-outline-success btn-sm"><i class="bi bi-filetype-csv me-1"></i>Export CSV</a>
+  </div>
+</div>
+
+<!-- ── Live Stat Cards ── -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="stat-card text-center">
+      <div class="icon bg-primary bg-opacity-10 text-primary mx-auto mb-2"><i class="bi bi-people-fill"></i></div>
+      <div class="value text-primary">{{ total_students }}</div>
+      <div class="label">Students</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="stat-card text-center">
+      <div class="icon bg-success bg-opacity-10 text-success mx-auto mb-2"><i class="bi bi-person-badge"></i></div>
+      <div class="value text-success">{{ total_faculty }}</div>
+      <div class="label">Faculty</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="stat-card text-center">
+      <div class="icon bg-info bg-opacity-10 text-info mx-auto mb-2"><i class="bi bi-journal-bookmark"></i></div>
+      <div class="value text-info">{{ total_subjects }}</div>
+      <div class="label">Subjects</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="stat-card text-center">
+      <div class="icon bg-warning bg-opacity-10 text-warning mx-auto mb-2"><i class="bi bi-collection-fill"></i></div>
+      <div class="value text-warning">{{ total_batches }}</div>
+      <div class="label">Batches</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="stat-card text-center">
+      <div class="icon bg-danger bg-opacity-10 text-danger mx-auto mb-2"><i class="bi bi-database-fill"></i></div>
+      <div class="value text-danger" id="statTotal">{{ total_results }}</div>
+      <div class="label">Total Results</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="stat-card text-center">
+      <div class="icon bg-success bg-opacity-10 text-success mx-auto mb-2"><i class="bi bi-graph-up"></i></div>
+      <div class="value text-success" id="statPassRate">—</div>
+      <div class="label">Pass Rate</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Filter Panel ── -->
+<div class="chart-card mb-4">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <h6 class="fw-bold mb-0"><i class="bi bi-funnel me-2 text-primary"></i>Filter Analytics</h6>
+    <button class="btn btn-sm btn-outline-secondary" id="clearFilters">Clear All</button>
+  </div>
+  <div class="row g-2">
+    <div class="col-md-3">
+      <select class="form-select form-select-sm" id="filterBatch">
+        <option value="">All Batches</option>
+        <!-- Loaded via /api/batches/ on page load -->
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select class="form-select form-select-sm" id="filterSemester">
+        <option value="">All Semesters</option>
+        <option value="1">Semester 1</option>
+        <option value="2">Semester 2</option>
+        <option value="3">Semester 3</option>
+        <option value="4">Semester 4</option>
+        <option value="5">Semester 5</option>
+        <option value="6">Semester 6</option>
+        <option value="7">Semester 7</option>
+        <option value="8">Semester 8</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select class="form-select form-select-sm" id="filterSubject">
+        <option value="">All Subjects</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <input type="date" class="form-control form-control-sm" id="filterStart" placeholder="From Date">
+    </div>
+    <div class="col-md-2">
+      <input type="date" class="form-control form-control-sm" id="filterEnd" placeholder="To Date">
+    </div>
+  </div>
+</div>
+
+<!-- ── Charts Row 1: Pie + Line ── -->
+<div class="row g-3 mb-3">
+  <div class="col-md-4">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-pie-chart me-2 text-primary"></i>Pass / Fail Ratio</h6>
+      <div id="chartPassFail" class="chart-container"></div>
+    </div>
+  </div>
+  <div class="col-md-8">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-graph-up me-2 text-success"></i>Semester-wise Average Marks (Trend)</h6>
+      <div id="chartSemesterTrend" class="chart-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Charts Row 2: Bar + Column ── -->
+<div class="row g-3 mb-3">
+  <div class="col-md-6">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-bar-chart-horizontal me-2 text-info"></i>Subject-wise Average Marks</h6>
+      <div id="chartSubjectComparison" class="chart-container"></div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold"><i class="bi bi-bar-chart-steps me-2 text-warning"></i>Grade Distribution</h6>
+      <div id="chartGradeDistribution" class="chart-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Chart Row 3: Scatter ── -->
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="chart-card">
+      <h6 class="fw-bold"><i class="bi bi-scatter-chart me-2 text-danger"></i>Student Performance Scatter Plot</h6>
+      <p class="text-muted small mb-2">Each point = one student's average marks. Outliers visible at a glance.</p>
+      <div id="chartScatter" class="chart-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Quick Links ── -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <a href="{% url 'user_list' %}" class="text-decoration-none">
+      <div class="stat-card text-center py-3">
+        <i class="bi bi-people fs-3 text-primary"></i>
+        <div class="fw-semibold mt-1">Manage Users</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{% url 'result_list' %}" class="text-decoration-none">
+      <div class="stat-card text-center py-3">
+        <i class="bi bi-table fs-3 text-success"></i>
+        <div class="fw-semibold mt-1">All Results</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{% url 'batch_list' %}" class="text-decoration-none">
+      <div class="stat-card text-center py-3">
+        <i class="bi bi-collection fs-3 text-warning"></i>
+        <div class="fw-semibold mt-1">Batches</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-md-3">
+    <a href="{% url 'subject_list' %}" class="text-decoration-none">
+      <div class="stat-card text-center py-3">
+        <i class="bi bi-journal-bookmark fs-3 text-info"></i>
+        <div class="fw-semibold mt-1">Subjects</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- ── Recent Uploads Table ── -->
+<div class="chart-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-secondary"></i>Recent Uploads</h6>
+    <a href="{% url 'result_list' %}" class="btn btn-sm btn-outline-secondary">View All Results →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover ep-table mb-0">
+      <thead><tr><th>Student</th><th>Subject</th><th>Batch</th><th>Marks</th><th>Grade</th><th>Uploaded</th></tr></thead>
+      <tbody>
+        {% for r in recent_uploads %}
+        <tr>
+          <td class="fw-medium">{{ r.student.username }}</td>
+          <td>{{ r.subject.code }} – <span class="text-muted">{{ r.subject.name }}</span></td>
+          <td><span class="badge bg-secondary">{{ r.subject.batch.name }}</span></td>
+          <td>{{ r.marks_obtained }}/{{ r.max_marks }} <small class="text-muted">({{ r.percentage }}%)</small></td>
+          <td><span class="badge bg-{{ r.grade_color }}">{{ r.grade }}</span></td>
+          <td class="text-muted small">{{ r.uploaded_at|date:"d M Y H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">
+          No results uploaded yet.
+          <a href="{% url 'upload_results' %}">Upload your first result file →</a>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+google.charts.load('current', {packages: ['corechart', 'bar']});
+google.charts.setOnLoadCallback(init);
+
+function getFilters() {
+  return new URLSearchParams({
+    batch:      document.getElementById('filterBatch').value,
+    semester:   document.getElementById('filterSemester').value,
+    subject:    document.getElementById('filterSubject').value,
+    start_date: document.getElementById('filterStart').value,
+    end_date:   document.getElementById('filterEnd').value,
+  });
+}
+
+async function fetchJSON(url) {
+  const res = await fetch(url + '?' + getFilters());
+  return res.json();
+}
+
+function drawPie(data) {
+  const el = document.getElementById('chartPassFail');
+  if (!el) return;
+  const dt = google.visualization.arrayToDataTable(data.data);
+  new google.visualization.PieChart(el).draw(dt, {
+    colors: ['#198754','#dc3545'],
+    legend: {position:'bottom'},
+    chartArea: {width:'90%', height:'78%'},
+    pieHole: 0.35,
+  });
+}
+
+function drawLine(data) {
+  const el = document.getElementById('chartSemesterTrend');
+  if (!el || data.data.length < 2) return;
+  const dt = google.visualization.arrayToDataTable(data.data);
+  new google.visualization.LineChart(el).draw(dt, {
+    legend: {position:'none'}, colors: ['#0d6efd'],
+    curveType: 'function', pointSize: 6,
+    chartArea: {width:'85%', height:'75%'},
+    vAxis: {minValue: 0, maxValue: 100, gridlines:{count:5}},
+  });
+}
+
+function drawBar(data) {
+  const el = document.getElementById('chartSubjectComparison');
+  if (!el || data.data.length < 2) return;
+  const dt = google.visualization.arrayToDataTable(data.data);
+  new google.visualization.BarChart(el).draw(dt, {
+    legend: {position:'none'}, colors: ['#0dcaf0'],
+    chartArea: {width:'65%', height:'82%'},
+  });
+}
+
+function drawColumn(data) {
+  const el = document.getElementById('chartGradeDistribution');
+  if (!el || data.data.length < 2) return;
+  const dt = google.visualization.arrayToDataTable(data.data);
+  const cols = ['#198754','#20c997','#0dcaf0','#0d6efd','#6610f2','#ffc107','#dc3545'];
+  new google.visualization.ColumnChart(el).draw(dt, {
+    legend: {position:'none'}, colors: cols,
+    chartArea: {width:'80%', height:'75%'},
+  });
+}
+
+function drawScatter(data) {
+  const el = document.getElementById('chartScatter');
+  if (!el || !data.data || data.data.length < 2) return;
+
+  // Build DataTable manually so we can add tooltip labels
+  const dt = new google.visualization.DataTable();
+  dt.addColumn('number', 'Student Index');
+  dt.addColumn('number', 'Average Marks');
+  dt.addColumn({type: 'string', role: 'tooltip'}); // tooltip column
+
+  const labels = data.labels || [];
+  for (let i = 1; i < data.data.length; i++) {
+    const row = data.data[i];
+    const label = labels[i - 1] || ('Student ' + row[0]);
+    dt.addRow([row[0], row[1], label + ': ' + row[1] + ' marks']);
+  }
+
+  new google.visualization.ScatterChart(el).draw(dt, {
+    colors: ['#6610f2'], legend: {position: 'none'},
+    chartArea: {width: '85%', height: '75%'},
+    hAxis: {title: 'Student Index'},
+    vAxis: {title: 'Average Marks', minValue: 0, maxValue: 100},
+    tooltip: {isHtml: false},
+    pointSize: 8,
+  });
+}
+
+function updateStatCards(stats) {
+  const el = document.getElementById('statPassRate');
+  if (el) el.textContent = stats.pass_rate + '%';
+  const total = document.getElementById('statTotal');
+  if (total) total.textContent = stats.total;
+}
+
+async function reloadAll() {
+  const [pf, sem, sub, grade, scatter, stats] = await Promise.all([
+    fetchJSON('/api/charts/pass-fail/'),
+    fetchJSON('/api/charts/semester-trend/'),
+    fetchJSON('/api/charts/subject-comparison/'),
+    fetchJSON('/api/charts/grade-distribution/'),
+    fetchJSON('/api/charts/student-scatter/'),
+    fetchJSON('/api/charts/summary-stats/'),
+  ]);
+  drawPie(pf); drawLine(sem); drawBar(sub);
+  drawColumn(grade); drawScatter(scatter);
+  updateStatCards(stats);
+}
+
+async function init() {
+  // Load batches into dropdown
+  const batchRes = await fetch('/api/batches/');
+  const batchData = await batchRes.json();
+  const sel = document.getElementById('filterBatch');
+  batchData.batches.forEach(b => {
+    sel.innerHTML += `<option value="${b.id}">${b.name}</option>`;
+  });
+
+  await reloadAll();
+
+  // Attach filter listeners
+  ['filterBatch','filterSemester','filterSubject','filterStart','filterEnd'].forEach(id => {
+    document.getElementById(id).addEventListener('change', reloadAll);
+  });
+
+  // Cascading: semester → subjects dropdown
+  document.getElementById('filterSemester').addEventListener('change', async function() {
+    const sem = this.value;
+    const batch = document.getElementById('filterBatch').value;
+    const res = await fetch(`/api/subjects-by-semester/?semester=${sem}&batch=${batch}`);
+    const data = await res.json();
+    const subSel = document.getElementById('filterSubject');
+    subSel.innerHTML = '<option value="">All Subjects</option>';
+    data.subjects.forEach(s => {
+      subSel.innerHTML += `<option value="${s.id}">${s.code} – ${s.name}</option>`;
+    });
+    reloadAll();
+  });
+
+  // Clear filters
+  document.getElementById('clearFilters').addEventListener('click', () => {
+    ['filterBatch','filterSemester','filterSubject'].forEach(id => document.getElementById(id).value = '');
+    ['filterStart','filterEnd'].forEach(id => document.getElementById(id).value = '');
+    reloadAll();
+  });
+}
+</script>
+{% endblock %}

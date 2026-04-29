@@ -1,0 +1,59 @@
+{% extends "core/base.html" %}
+{% block title %}Manage Users{% endblock %}
+{% block page_title %}Manage Users{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="fw-bold"><i class="bi bi-people me-2 text-primary"></i>Users
+    <span class="fs-6 fw-normal text-muted ms-2">({{ users|length }} total)</span>
+  </h2>
+  <a href="{% url 'create_user' %}" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Add User</a>
+</div>
+
+<div class="chart-card mb-3">
+  <div class="d-flex gap-2 align-items-center flex-wrap">
+    <label class="fw-semibold small me-1">Filter by Role:</label>
+    <a href="?" class="btn btn-sm {% if not role_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">All</a>
+    {% for value, label in roles %}
+    <a href="?role={{ value }}" class="btn btn-sm {% if role_filter == value %}btn-primary{% else %}btn-outline-secondary{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="chart-card">
+  <div class="table-responsive">
+    <table class="table table-hover ep-table mb-0">
+      <thead><tr><th>Username</th><th>Full Name</th><th>Email</th><th>Role</th><th>Department</th><th>Actions</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="fw-medium">
+            {{ u.username }}
+            {% if not u.is_active %}<span class="badge bg-secondary ms-1">Inactive</span>{% endif %}
+          </td>
+          <td>{{ u.get_full_name|default:"—" }}</td>
+          <td>{{ u.email|default:"—" }}</td>
+          <td>
+            <span class="badge bg-{% if u.profile.role == 'admin' %}danger{% elif u.profile.role == 'faculty' %}success{% elif u.profile.role == 'hod' %}warning text-dark{% else %}info text-dark{% endif %}">
+              {{ u.profile.get_role_display }}
+            </span>
+          </td>
+          <td>{{ u.profile.department|default:"—" }}</td>
+          <td class="d-flex gap-1">
+            <a href="{% url 'edit_user' u.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+            {% if u.username != request.user.username %}
+            <form method="post" action="{% url 'delete_user' u.id %}"
+                  onsubmit="return confirm('Permanently delete user {{ u.username }}?');">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-3">No users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

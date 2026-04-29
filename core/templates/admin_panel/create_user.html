@@ -1,0 +1,56 @@
+{% extends "core/base.html" %}
+{% block title %}Add User{% endblock %}
+{% block page_title %}Add New User{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="chart-card">
+      <h5 class="fw-bold mb-4"><i class="bi bi-person-plus me-2 text-primary"></i>Create New User</h5>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Username <span class="text-danger">*</span></label>
+            <input name="username" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Email</label>
+            <input name="email" type="email" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">First Name</label>
+            <input name="first_name" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Last Name</label>
+            <input name="last_name" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Password <span class="text-danger">*</span></label>
+            <input name="password" type="password" class="form-control" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Role <span class="text-danger">*</span></label>
+            <select name="role" class="form-select" required>
+              <option value="">-- Select Role --</option>
+              {% for value, label in roles %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Department</label>
+            <input name="department" class="form-control" placeholder="e.g. Computer Science">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Phone</label>
+            <input name="phone" class="form-control" placeholder="Optional">
+          </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Create User</button>
+          <a href="{% url 'user_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

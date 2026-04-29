@@ -1,0 +1,135 @@
+{% extends "core/base.html" %}
+{% load edupulse_tags %}
+{% block title %}Result Slip{% endblock %}
+{% block page_title %}Printable Result Slip{% endblock %}
+
+{% block extra_head %}
+<style>
+  @media print {
+    #sidebar, .topbar, .no-print { display: none !important; }
+    #main-content { margin-left: 0 !important; }
+    .content-area { padding: 0 !important; }
+    .chart-card { border: 1px solid #dee2e6 !important; box-shadow: none !important; }
+    body { background: white !important; }
+  }
+  .slip-header { background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%); color: white; border-radius: .75rem; padding: 2rem; margin-bottom: 1.5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Controls (hidden when printing) -->
+<div class="d-flex justify-content-between align-items-center mb-3 no-print">
+  <div>
+    <h2 class="fw-bold mb-0"><i class="bi bi-printer me-2 text-info"></i>Result Slip</h2>
+    <p class="text-muted small mb-0">Printable academic result record</p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="get" class="d-flex gap-2">
+      <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Semesters</option>
+        {% for i in sem_range %}<option value="{{ i }}" {% if semester_filter == i|stringformat:'s' %}selected{% endif %}>Semester {{ i }}</option>{% endfor %}
+      </select>
+    </form>
+    <button onclick="window.print()" class="btn btn-primary btn-sm">
+      <i class="bi bi-printer me-1"></i>Print
+    </button>
+  </div>
+</div>
+
+<!-- Slip Header -->
+<div class="slip-header">
+  <div class="row align-items-center">
+    <div class="col-auto">
+      <div class="rounded-circle bg-white d-flex align-items-center justify-content-center" style="width:70px;height:70px;">
+        <i class="bi bi-mortarboard-fill text-primary" style="font-size:2rem;"></i>
+      </div>
+    </div>
+    <div class="col">
+      <h3 class="fw-bold mb-1">EduPulse – Academic Performance Intelligence</h3>
+      <p class="mb-0 opacity-75">Official Student Result Slip</p>
+    </div>
+  </div>
+</div>
+
+<!-- Student Details -->
+<div class="chart-card mb-4">
+  <div class="row g-3">
+    <div class="col-md-3"><div class="text-muted small">Student Name</div><div class="fw-semibold">{{ student.get_full_name|default:student.username }}</div></div>
+    <div class="col-md-3"><div class="text-muted small">Username / Roll No</div><div class="fw-semibold"><code>{{ student.username }}</code></div></div>
+    <div class="col-md-3"><div class="text-muted small">Department</div><div class="fw-semibold">{{ student.profile.department|default:"—" }}</div></div>
+    <div class="col-md-3"><div class="text-muted small">Generated On</div><div class="fw-semibold">{% now "d M Y" %}</div></div>
+  </div>
+</div>
+
+<!-- Summary Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="stat-card text-center"><div class="value text-primary">{{ total }}</div><div class="label">Subjects Examined</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center"><div class="value text-success">{{ passed }}</div><div class="label">Passed</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center"><div class="value text-danger">{{ failed }}</div><div class="label">Failed</div></div></div>
+  <div class="col-6 col-md-3"><div class="stat-card text-center"><div class="value text-info">{{ avg_marks }}</div><div class="label">Average Marks</div></div></div>
+</div>
+
+<!-- Results by Semester -->
+{% if semesters %}
+  {% for sem_num, sem_results in semesters.items %}
+  <div class="chart-card mb-3">
+    <h6 class="fw-bold mb-3 text-primary"><i class="bi bi-bookmark-fill me-2"></i>Semester {{ sem_num }}</h6>
+    <div class="table-responsive">
+      <table class="table ep-table mb-0">
+        <thead>
+          <tr><th>Subject Code</th><th>Subject Name</th><th>Marks</th><th>Max</th><th>%</th><th>Grade</th><th>Exam Date</th></tr>
+        </thead>
+        <tbody>
+          {% for r in sem_results %}
+          <tr>
+            <td class="fw-medium">{{ r.subject.code }}</td>
+            <td>{{ r.subject.name }}</td>
+            <td class="fw-semibold">{{ r.marks_obtained }}</td>
+            <td class="text-muted">{{ r.max_marks }}</td>
+            <td>{{ r.percentage }}%</td>
+            <td>
+              <span class="badge bg-{{ r.grade_color }}">{{ r.grade }}</span>
+            </td>
+            <td class="text-muted small">{{ r.exam_date|date:"d M Y" }}</td>
+          </tr>
+          {% endfor %}
+          <!-- Semester subtotal row -->
+          <tr class="table-light fw-semibold">
+            <td colspan="4" class="text-end text-muted small">Semester {{ sem_num }} Total:</td>
+            <td colspan="3">
+              {% with sem_pass=sem_results|length %}
+              {{ sem_results|length }} subject{{ sem_results|length|pluralize }}
+              {% endwith %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+<div class="alert alert-info">
+  No results found{% if semester_filter %} for Semester {{ semester_filter }}{% endif %}.
+</div>
+{% endif %}
+
+<!-- Grade Scale Reference -->
+<div class="chart-card no-print mt-2">
+  <h6 class="fw-bold mb-2 text-muted small"><i class="bi bi-info-circle me-1"></i>Grade Scale</h6>
+  <div class="d-flex flex-wrap gap-2">
+    <span class="badge bg-success">O ≥ 90%</span>
+    <span class="badge bg-success">A+ ≥ 80%</span>
+    <span class="badge bg-primary">A ≥ 70%</span>
+    <span class="badge bg-info text-dark">B+ ≥ 60%</span>
+    <span class="badge bg-info text-dark">B ≥ 50%</span>
+    <span class="badge bg-warning text-dark">C ≥ 40%</span>
+    <span class="badge bg-danger">F &lt; 40%</span>
+  </div>
+</div>
+
+<!-- Print footer (visible only when printing) -->
+<div class="mt-4 pt-3 border-top text-center text-muted small d-none d-print-block">
+  <em>This is a computer-generated result slip from EduPulse Academic Performance Intelligence Platform.</em><br>
+  Generated: {% now "d F Y H:i" %} &mdash; Student: {{ student.username }}
+</div>
+{% endblock %}

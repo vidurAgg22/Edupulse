@@ -1,0 +1,80 @@
+/*
+ * edupulse.css  –  EduPulse Custom Stylesheet
+ * Supplements Bootstrap 5 with project-specific styles.
+ */
+
+/* ── Typography ── */
+body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+
+/* ── Grade Badge Sizing ── */
+.badge.grade-badge { font-size: .85rem; padding: .35em .65em; }
+
+/* ── Sidebar active state pulse ── */
+#sidebar .nav-link.active { box-shadow: inset 3px 0 0 #0dcaf0; }
+
+/* ── Stat card hover lift ── */
+.stat-card { transition: transform .15s ease, box-shadow .15s ease; }
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,.1); }
+
+/* ── Table striping fix ── */
+.ep-table tbody tr:nth-child(even) { background: rgba(0,0,0,.02); }
+.ep-table tbody tr:hover { background: rgba(13,110,253,.04); }
+
+/* ── Chart card title underline ── */
+.chart-card h6 { padding-bottom: .5rem; border-bottom: 2px solid #f0f0f0; margin-bottom: 1rem; }
+
+/* ── Progress bar animation ── */
+.progress-bar { transition: width .6s ease; }
+
+/* ── Form focus ring ── */
+.form-control:focus, .form-select:focus {
+  border-color: #0d6efd;
+  box-shadow: 0 0 0 .2rem rgba(13,110,253,.15);
+}
+
+/* ── Upload zone ── */
+.upload-zone {
+  border: 2px dashed #dee2e6;
+  border-radius: .75rem;
+  padding: 2.5rem;
+  text-align: center;
+  transition: border-color .2s, background .2s;
+  cursor: pointer;
+}
+.upload-zone:hover, .upload-zone.dragover {
+  border-color: #0d6efd;
+  background: rgba(13,110,253,.04);
+}
+
+/* ── Print styles ── */
+@media print {
+  #sidebar, .topbar, .no-print, .btn, .alert { display: none !important; }
+  #main-content { margin-left: 0 !important; }
+  .content-area { padding: 0 !important; }
+  .chart-card { border: 1px solid #dee2e6 !important; page-break-inside: avoid; }
+  body { background: white !important; font-size: 12px; }
+  .slip-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ── Responsive tweaks ── */
+@media (max-width: 576px) {
+  .stat-card .value { font-size: 1.4rem; }
+  .content-area { padding: 1rem; }
+}
+
+/* ── Chart container empty state ── */
+.chart-container-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  color: #adb5bd;
+  font-size: .9rem;
+}
+
+/* ── Alert animation ── */
+.alert { animation: slideDown .3s ease; }
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

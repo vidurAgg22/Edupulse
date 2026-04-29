@@ -1,0 +1,128 @@
+{% extends "core/base.html" %}
+{% block title %}{{ subject.code }} – HOD Drill-Down{% endblock %}
+{% block page_title %}{{ subject.code }} – Full Student Breakdown{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-0">
+      <i class="bi bi-journal-text me-2 text-warning"></i>{{ subject.code }}
+    </h2>
+    <p class="text-muted small mb-0">
+      {{ subject.name }} &middot; Semester {{ subject.semester }} &middot;
+      {{ subject.batch.name }} &middot;
+      Faculty: {{ subject.faculty.get_full_name|default:subject.faculty.username|default:"Unassigned" }}
+    </p>
+  </div>
+  <a href="{% url 'hod_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Overview
+  </a>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-primary">{{ total }}</div>
+      <div class="label">Students</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-info">{{ avg }}</div>
+      <div class="label">Class Average</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-success">{{ pass_count }}</div>
+      <div class="label">Passed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-danger">{{ fail_count }}</div>
+      <div class="label">Failed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-success">{{ highest|default:"—" }}</div>
+      <div class="label">Highest</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card text-center">
+      <div class="value text-danger">{{ lowest|default:"—" }}</div>
+      <div class="label">Lowest</div>
+    </div>
+  </div>
+</div>
+
+<!-- Pass rate progress bar -->
+<div class="chart-card mb-4">
+  <div class="d-flex justify-content-between mb-1">
+    <span class="fw-semibold small">Pass Rate</span>
+    <span class="fw-bold text-{% if pass_rate >= 70 %}success{% elif pass_rate >= 50 %}primary{% else %}danger{% endif %}">{{ pass_rate }}%</span>
+  </div>
+  <div class="progress" style="height:12px;">
+    <div class="progress-bar bg-success" style="width:{{ pass_rate }}%;"></div>
+    <div class="progress-bar bg-danger" style="width:{% widthratio fail_count total 100 %}%;"></div>
+  </div>
+  <div class="d-flex justify-content-between mt-1 small text-muted">
+    <span>{{ pass_count }} passed</span>
+    <span>{{ fail_count }} failed</span>
+  </div>
+</div>
+
+<!-- Student results table -->
+<div class="chart-card">
+  <h6 class="fw-bold mb-3">All Student Results — Ranked by Marks</h6>
+  {% if results %}
+  <div class="table-responsive">
+    <table class="table table-hover ep-table mb-0">
+      <thead>
+        <tr>
+          <th style="width:60px;">Rank</th>
+          <th>Username</th>
+          <th>Full Name</th>
+          <th>Marks</th>
+          <th>Percentage</th>
+          <th>Grade</th>
+          <th>Exam Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr class="{% if r.grade == 'F' %}table-danger{% elif r.grade == 'O' %}table-success{% endif %}">
+          <td class="text-center fw-bold">
+            {% if forloop.counter == 1 %}<span style="font-size:1.2rem;">🥇</span>
+            {% elif forloop.counter == 2 %}<span style="font-size:1.2rem;">🥈</span>
+            {% elif forloop.counter == 3 %}<span style="font-size:1.2rem;">🥉</span>
+            {% else %}<span class="text-muted">{{ forloop.counter }}</span>
+            {% endif %}
+          </td>
+          <td class="fw-medium font-monospace">{{ r.student.username }}</td>
+          <td>{{ r.student.get_full_name|default:"—" }}</td>
+          <td class="fw-semibold">{{ r.marks_obtained }}<small class="text-muted fw-normal">/{{ r.max_marks }}</small></td>
+          <td>
+            <div class="progress mb-1" style="height:6px;min-width:60px;">
+              <div class="progress-bar bg-{{ r.grade_color }}" style="width:{{ r.percentage }}%;"></div>
+            </div>
+            <small class="fw-semibold">{{ r.percentage }}%</small>
+          </td>
+          <td><span class="badge bg-{{ r.grade_color }}">{{ r.grade }}</span></td>
+          <td class="text-muted small">{{ r.exam_date|date:"d M Y" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center text-muted py-5">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+    No results recorded for this subject yet.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends "core/base.html" %}
+{% load edupulse_tags %}
+{% block title %}My Results{% endblock %}
+{% block page_title %}My Academic Results{% endblock %}
+{% block extra_head %}
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="fw-bold mb-0"><i class="bi bi-person-lines-fill me-2 text-info"></i>My Results</h2>
+    <p class="text-muted small mb-0">{{ request.user.get_full_name|default:request.user.username }}</p>
+  </div>
+  <a href="{% url 'result_slip' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-printer me-1"></i>Print Result Slip
+  </a>
+</div>
+
+<!-- Filter -->
+<div class="chart-card mb-4">
+  <form method="get" class="d-flex gap-3 align-items-end flex-wrap">
+    <div>
+      <label class="form-label fw-semibold small mb-1">Filter by Semester</label>
+      <select name="semester" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="">All Semesters</option>
+        {% for i in semesters %}<option value="{{ i }}" {% if semester == i|stringformat:'s' %}selected{% endif %}>Semester {{ i }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if semester %}<a href="{% url 'student_dashboard' %}" class="btn btn-sm btn-outline-secondary align-self-end">Clear</a>{% endif %}
+  </form>
+</div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-primary bg-opacity-10 text-primary mx-auto mb-2"><i class="bi bi-journal-check"></i></div>
+      <div class="value text-primary">{{ total }}</div>
+      <div class="label">Subjects Taken</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-info bg-opacity-10 text-info mx-auto mb-2"><i class="bi bi-calculator"></i></div>
+      <div class="value text-info">{{ avg_marks }}</div>
+      <div class="label">Average Marks</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-success bg-opacity-10 text-success mx-auto mb-2"><i class="bi bi-check-circle"></i></div>
+      <div class="value text-success">{{ pass_count }}</div>
+      <div class="label">Passed ({{ pass_rate }}%)</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card text-center">
+      <div class="icon bg-danger bg-opacity-10 text-danger mx-auto mb-2"><i class="bi bi-x-circle"></i></div>
+      <div class="value text-danger">{{ fail_count }}</div>
+      <div class="label">Failed</div>
+    </div>
+  </div>
+</div>
+
+<!-- CGPA Banner -->
+{% if cgpa > 0 %}
+<div class="chart-card mb-4 border-start border-4 border-primary">
+  <div class="row align-items-center">
+    <div class="col-auto">
+      <div class="rounded bg-primary text-white d-flex align-items-center justify-content-center fw-bold"
+           style="width:70px;height:70px;font-size:1.6rem;">
+        {{ cgpa }}
+      </div>
+    </div>
+    <div class="col">
+      <h6 class="fw-bold mb-1">Cumulative GPA (CGPA)</h6>
+      <p class="text-muted small mb-2">10-point scale based on your average marks per semester</p>
+      <div class="d-flex flex-wrap gap-2">
+        {% for sem, gpa in semester_gpas.items %}
+        <span class="badge bg-light text-dark border">Sem {{ sem }}: {{ gpa }} GPA</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Best/Worst subject highlight -->
+{% if best_subject and worst_subject and total > 1 %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="stat-card d-flex align-items-center gap-3">
+      <div class="icon bg-success bg-opacity-10 text-success flex-shrink-0"><i class="bi bi-trophy-fill"></i></div>
+      <div>
+        <div class="label">Best Subject</div>
+        <div class="fw-bold">{{ best_subject.subject.code }} – {{ best_subject.subject.name }}</div>
+        <div class="small text-muted">{{ best_subject.marks_obtained }}/{{ best_subject.max_marks }} &middot; <span class="badge bg-success">{{ best_subject.grade }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="stat-card d-flex align-items-center gap-3">
+      <div class="icon bg-warning bg-opacity-10 text-warning flex-shrink-0"><i class="bi bi-exclamation-triangle-fill"></i></div>
+      <div>
+        <div class="label">Needs Attention</div>
+        <div class="fw-bold">{{ worst_subject.subject.code }} – {{ worst_subject.subject.name }}</div>
+        <div class="small text-muted">{{ worst_subject.marks_obtained }}/{{ worst_subject.max_marks }} &middot; <span class="badge bg-{{ worst_subject.grade_color }}">{{ worst_subject.grade }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <!-- Grade pie -->
+  <div class="col-md-4">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold">My Grade Breakdown</h6>
+      {% if total > 0 %}
+        <div id="chartMyGrades" style="min-height:240px;"></div>
+      {% else %}
+        <div class="text-center text-muted pt-5"><i class="bi bi-inbox fs-1 d-block mb-2"></i>No results yet.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Results table with percentile -->
+  <div class="col-md-8">
+    <div class="chart-card h-100">
+      <h6 class="fw-bold mb-3">Detailed Result Sheet</h6>
+      <div class="table-responsive">
+        <table class="table table-hover ep-table mb-0">
+          <thead>
+            <tr>
+              <th>Subject</th><th>Sem</th><th>Marks</th>
+              <th>%</th><th>Grade</th><th>Percentile</th><th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in results %}
+            <tr>
+              <td>
+                <span class="fw-medium">{{ r.subject.code }}</span>
+                <br><small class="text-muted">{{ r.subject.name }}</small>
+              </td>
+              <td>{{ r.subject.semester }}</td>
+              <td>{{ r.marks_obtained }}<small class="text-muted">/{{ r.max_marks }}</small></td>
+              <td>
+                <div class="progress mb-1" style="height:5px;min-width:50px;">
+                  <div class="progress-bar bg-{{ r.grade_color }}" style="width:{{ r.percentage }}%;"></div>
+                </div>
+                <small class="fw-semibold">{{ r.percentage }}%</small>
+              </td>
+              <td><span class="badge bg-{{ r.grade_color }}">{{ r.grade }}</span></td>
+              <td>
+                {% with pct=percentile_map|get_item:r.id %}
+                {% if pct is not None %}
+                  <span class="badge {% if pct >= 75 %}bg-success{% elif pct >= 50 %}bg-primary{% elif pct >= 25 %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                    {{ pct }}th
+                  </span>
+                {% else %}
+                  <span class="text-muted small">—</span>
+                {% endif %}
+                {% endwith %}
+              </td>
+              <td class="text-muted small">{{ r.exam_date|date:"d M Y" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-4">
+              {% if semester %}No results for Semester {{ semester }}.{% else %}No results on record yet.{% endif %}
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Semester trend -->
+{% if total > 1 %}
+<div class="chart-card">
+  <h6 class="fw-bold mb-0">My Semester-wise Performance Trend</h6>
+  <p class="text-muted small mb-1">Average marks per semester</p>
+  <div id="chartMyTrend" style="min-height:260px;"></div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+google.charts.load('current', {packages: ['corechart']});
+google.charts.setOnLoadCallback(() => {
+  const params = new URLSearchParams(window.location.search);
+  const gradeEl = document.getElementById('chartMyGrades');
+  const trendEl = document.getElementById('chartMyTrend');
+  const calls = [fetch('/api/charts/grade-distribution/?' + params).then(r => r.json())];
+  if (trendEl) calls.push(fetch('/api/charts/semester-trend/?' + params).then(r => r.json()));
+  Promise.all(calls).then(([grade, trend]) => {
+    if (gradeEl && grade.data.length > 1) {
+      new google.visualization.PieChart(gradeEl)
+        .draw(google.visualization.arrayToDataTable(grade.data), {
+          legend: {position:'bottom'}, pieHole: 0.3,
+          colors: ['#198754','#20c997','#0dcaf0','#0d6efd','#6610f2','#ffc107','#dc3545'],
+          chartArea: {width:'90%', height:'72%'},
+        });
+    }
+    if (trendEl && trend && trend.data.length > 1) {
+      new google.visualization.LineChart(trendEl)
+        .draw(google.visualization.arrayToDataTable(trend.data), {
+          legend: {position:'none'}, colors: ['#0dcaf0'],
+          curveType: 'function', pointSize: 7,
+          chartArea: {width:'85%', height:'75%'},
+          vAxis: {minValue: 0, maxValue: 100},
+        });
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "core/base.html" %}
+{% block title %}Edit User{% endblock %}
+{% block page_title %}Edit User{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <div class="chart-card">
+      <h5 class="fw-bold mb-1"><i class="bi bi-pencil-square me-2 text-primary"></i>Edit User</h5>
+      <p class="text-muted small mb-4">Username: <code>{{ user_obj.username }}</code> &mdash; Joined {{ user_obj.date_joined|date:"d M Y" }}</p>
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">First Name</label>
+            <input name="first_name" class="form-control" value="{{ user_obj.first_name }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Last Name</label>
+            <input name="last_name" class="form-control" value="{{ user_obj.last_name }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Email</label>
+            <input name="email" type="email" class="form-control" value="{{ user_obj.email }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Role</label>
+            <select name="role" class="form-select">
+              {% for value, label in roles %}
+              <option value="{{ value }}" {% if profile.role == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Department</label>
+            <input name="department" class="form-control" value="{{ profile.department|default:'' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Phone</label>
+            <input name="phone" class="form-control" value="{{ profile.phone|default:'' }}">
+          </div>
+          <div class="col-12">
+            <hr>
+            <label class="form-label fw-semibold">New Password <span class="text-muted small fw-normal">(leave blank to keep current)</span></label>
+            <input name="new_password" type="password" class="form-control" placeholder="Enter new password to change it">
+          </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save Changes</button>
+          <a href="{% url 'user_list' %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
